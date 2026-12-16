@@ -24,8 +24,9 @@ async function serve() {
     process.exit(1);
   }
   const at = config.host === '127.0.0.1' ? `http://paddock.localhost:${config.port}` : `http://${config.host}:${config.port}`;
-  console.error(`paddock: ${at}  (DB: ${config.dbFile}, config: ${config.file ?? 'defaults'})`);
-  if (config.retired.length) console.error(`paddock: ${config.retired.join(', ')} in the config is no longer used (writing from outside is closed. You can remove it from the config file)`);
+  const { log } = paddock;
+  log('info', 'paddock', `${at}  (DB: ${config.dbFile}, config: ${config.file ?? 'defaults'})`);
+  if (config.retired.length) log('info', 'paddock', `${config.retired.join(', ')} in the config is no longer used (writing from outside is closed. You can remove it from the config file)`);
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => paddock.close().finally(() => process.exit(0)));
 }
 

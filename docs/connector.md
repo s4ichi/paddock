@@ -156,7 +156,7 @@ Sending the same content again changes nothing in Paddock (the page is not redra
 | `ctx.paddock` | The methods in the table above |
 | `ctx.config` | This connector's configuration (`connectors.<name>` in `config.json`, minus `enabled` and `module`) |
 | `ctx.every(sec, fn)` | Run `fn` once right away, then every `sec` seconds after the previous run finishes. If `fn` throws, the reason shows on the page and it tries again on the next run. It clears on success |
-| `ctx.log(...)` | Log (prefixed with the source name) |
+| `ctx.log(...)` | Write one line to Paddock's log, with the time, the level `INFO` and the source name. A run of `ctx.every` that throws is logged as `ERROR`. Colors appear only when the log goes to a terminal |
 | `ctx.signal` | An `AbortSignal` that is aborted when the connector is stopped |
 | `ctx.source` | The source name |
 

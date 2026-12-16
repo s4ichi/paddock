@@ -27,7 +27,7 @@ const MANIFEST = JSON.stringify({
 class Forbidden extends Error {}
 class BadRequest extends Error {}
 
-export function createApi({ store, ingest, commands, config, boot, platform = process.platform, opener = (url) => run('open', [url], { timeout: 5000 }) }) {
+export function createApi({ store, ingest, commands, config, boot, log, platform = process.platform, opener = (url) => run('open', [url], { timeout: 5000 }) }) {
   const hostOk = (host) => {
     const name = String(host ?? '').replace(/:\d+$/, '');
     return config.allowHosts.includes(name);
@@ -124,7 +124,7 @@ export function createApi({ store, ingest, commands, config, boot, platform = pr
       if (e instanceof Forbidden) return json(403, { error: e.message });
       if (e instanceof NotFound) return json(404, { error: e.message });
       if (e instanceof NeedsConfirm) return json(409, { error: e.message, need_confirm: e.preview });
-      console.error(e);
+      log('error', 'paddock', `${req.method} ${req.url}:`, e);
       json(500, { error: String(e?.message ?? e) });
     }
   };

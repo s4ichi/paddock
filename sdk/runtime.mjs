@@ -28,7 +28,7 @@ export function commandsOf(def) {
  *   paddock … ctx.paddock になる（src/connectors.mjs の localClient。書く先はその connector の source だけ）
  * 返す { stop, settled }: settled は「最初の 1 回が全部終わった」ときに解決する。
  */
-export async function startConnector(rawDef, { paddock, config = {}, log = console.error } = {}) {
+export async function startConnector(rawDef, { paddock, config = {}, log = (level, source, ...a) => console.error(`${level} [${source}]`, ...a) } = {}) {
   const def = defineConnector(rawDef);
   const ac = new AbortController();
   const timers = new Set();
@@ -39,7 +39,7 @@ export async function startConnector(rawDef, { paddock, config = {}, log = conso
     config,
     paddock,
     signal: ac.signal,
-    log: (...a) => log(`[${def.source}]`, ...a),
+    log: (...a) => log('info', def.source, ...a),
     /**
      * fn をすぐ 1 回、その後 sec 秒おきに実行する（前の回が終わってから数える。重ならない）。
      * 失敗したら理由を Paddock に知らせ（画面に出る）、次の回でまた試す。成功したら「動いている」に戻す。
@@ -53,7 +53,7 @@ export async function startConnector(rawDef, { paddock, config = {}, log = conso
           if (failing) { failing = false; await paddock.status({ ok: true }); }
         } catch (e) {
           failing = true;
-          ctx.log('failed:', e?.message ?? e);
+          log('error', def.source, 'failed:', e?.message ?? e);
           await paddock.status({ ok: false, error: String(e?.message ?? e) }).catch(() => {});
         }
         if (ac.signal.aborted) return;
