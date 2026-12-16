@@ -2,7 +2,7 @@ PORT ?=
 NODE ?= node
 PORT_ARG = $(if $(PORT),--port $(PORT))
 
-.PHONY: serve dev stop test agent agent-uninstall agent-print log
+.PHONY: serve dev stop test screenshot agent agent-uninstall agent-print log
 
 serve:
 	$(NODE) bin/paddock.mjs serve $(PORT_ARG)
@@ -16,6 +16,9 @@ stop:
 
 test:
 	$(NODE) --test "test/*.test.mjs"
+
+screenshot:
+	$(NODE) scripts/screenshot.mjs
 
 agent:
 	$(NODE) scripts/launchd.mjs install $(PORT_ARG)
