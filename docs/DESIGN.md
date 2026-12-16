@@ -54,7 +54,8 @@ Only the Paddock process opens the DB. It lives on the local disk (on macOS, `~/
 - A hash decides whether the same content arrived. If it did, nothing is written and the page is not redrawn.
 - The DB can be rebuilt: connectors write the items again. The user's status cannot, so Paddock takes a backup once a day and keeps 7.
 - Items are discarded 30 days after they disappear. Muted items are kept, so the same thing stays hidden when it comes again.
-- At startup, `PRAGMA user_version` decides which migrations to apply, in order.
+- The schema is the list `MIGRATIONS` in `src/store.mjs`, and `PRAGMA user_version` records how many of them the DB has. At startup Paddock applies the rest, in order, in one transaction, so a failed migration leaves the DB as it was. It refuses a DB with a higher version, which a newer Paddock made.
+- To change the schema, append a migration and never edit one that has shipped, because a DB that already has it never reads it again. `test/store.test.mjs` holds the hash of each shipped migration and fails when one changes or a new one has no hash yet.
 
 ## Who can do what
 

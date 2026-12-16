@@ -2,8 +2,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, readdirSync, rmSync, existsSync } from 'node:fs';
 import path from 'node:path';
 
-// 既にある DB には PRAGMA user_version の版より後ろだけを当てる。当て終えた版は書き換えず、変更は末尾に足す。
-const MIGRATIONS = [
+// 既にある DB には PRAGMA user_version の版より後ろだけを当てる。当て終えた版は書き換えず、変更は末尾に足す（test/store.test.mjs が見張る）。
+export const MIGRATIONS = [
   `CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
    INSERT INTO meta VALUES ('rev', '0');
    CREATE TABLE sources (
@@ -50,9 +50,13 @@ export class Store {
     this.file = file;
     this.#db = new DatabaseSync(file);
     this.#db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 3000;');
-    const at = this.#db.prepare('PRAGMA user_version').get().user_version;
-    if (at > MIGRATIONS.length) throw new Error(`${file} was made by a newer Paddock (version ${at}). This Paddock reads up to version ${MIGRATIONS.length}`);
-    for (let v = at; v < MIGRATIONS.length; v++) this.tx(() => { this.#db.exec(MIGRATIONS[v]); this.#db.exec(`PRAGMA user_version = ${v + 1}`); });
+    this.tx(() => {
+      const at = this.#db.prepare('PRAGMA user_version').get().user_version;
+      if (at > MIGRATIONS.length) throw new Error(`${file} was made by a newer Paddock (version ${at}). This Paddock reads up to version ${MIGRATIONS.length}`);
+      if (at === MIGRATIONS.length) return;
+      for (const sql of MIGRATIONS.slice(at)) this.#db.exec(sql);
+      this.#db.exec(`PRAGMA user_version = ${MIGRATIONS.length}`);
+    });
   }
 
   close() { this.#db.close(); }
