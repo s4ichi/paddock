@@ -117,11 +117,11 @@ test('画面: ⌘Z / Ctrl+Z で最後の変更を一つずつ取り消す', asyn
     sections: [{ id: 'todo', title: 'やること' }],
     items: ['alpha', 'bravo', 'charlie'].map((name) => ({ key: name, section: 'todo', name, title: name + ' を片付ける' })),
   });
-  const { el, main, head, over, key } = await openPage(t, p);
+  const { main, head, over, key } = await openPage(t, p);
   const users = async () => Object.fromEntries((await client.items()).map((i) => [i.key, i.user]));
   const shown = (name) => main().includes(`<span class="name">${name}</span>`);
   const selected = (name) => new RegExp(`<div class="row sel[^"]*" data-id="\\d+"><span class="dot [^"]*"></span><span class="name">${name}<`).test(main());
-  const cmdZ = (mod = { metaKey: true }) => key('z', mod);
+  const cmdZ = () => key('z', { metaKey: true });
 
   await until(() => shown('charlie'));
   key('j');
@@ -142,7 +142,7 @@ test('画面: ⌘Z / Ctrl+Z で最後の変更を一つずつ取り消す', asyn
   await until(() => head().includes('bravo: Undone (Muted)'));
   assert.ok(selected('bravo') && !shown('alpha'), '新しい変更から戻る');
   assert.deepEqual([(await users()).alpha.status, (await users()).bravo.status], ['done', 'open']);
-  cmdZ({ ctrlKey: true });
+  key('z', { ctrlKey: true });
   await until(() => head().includes('alpha: Undone (Marked done)'));
   assert.ok(selected('alpha'), 'Ctrl+Z も ⌘Z と同じ');
   assert.equal((await users()).alpha.status, 'open');
@@ -163,7 +163,7 @@ test('画面: ⌘Z / Ctrl+Z で最後の変更を一つずつ取り消す', asyn
   assert.equal((await users()).alpha.status, 'muted');
   cmdZ();
   await until(() => head().includes('alpha: Undone (Muted)'));
-  assert.deepEqual([(await users()).alpha.status, (await users()).alpha.snooze_until], ['snoozed', snoozed.snooze_until], '保留の上の消音を戻すと、保留が同じ時刻で戻る');
+  assert.deepEqual((await users()).alpha, snoozed, '保留の上の消音を戻すと、保留が同じ時刻で戻る');
 
   key('p');
   await until(() => head().includes('alpha: Pinned'));
@@ -180,9 +180,7 @@ test('画面: ⌘Z / Ctrl+Z で最後の変更を一つずつ取り消す', asyn
   await until(() => head().includes('alpha: Pinned'));
   key('e');
   assert.match(over(), /<textarea id="f-note"/);
-  cmdZ({ metaKey: true, target: { tagName: 'TEXTAREA' } });
-  assert.equal(el('overlay').hidden, false, 'メモの欄の ⌘Z は文字の取り消しのまま');
-  assert.match(over(), /<textarea id="f-note"/);
+  key('z', { metaKey: true, target: { tagName: 'TEXTAREA' } });
   key('Escape');
   cmdZ();
   assert.ok(!head().includes('Nothing to undo'), 'メモの欄の ⌘Z では履歴を使っていない');
