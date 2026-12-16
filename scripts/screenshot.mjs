@@ -1,11 +1,10 @@
 #!/usr/bin/env node
-//   node scripts/screenshot.mjs [OUT]   OUT の既定はリポジトリ直下の screenshot.png
+//   node scripts/screenshot.mjs [OUT]   場面ごとに OUT/<場面>.png を書く。OUT の既定はリポジトリ直下の screenshots/
 import { execFile, spawn } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { mock } from 'node:test';
-import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { loadConfig, ROOT } from '../src/config.mjs';
 import { createPaddock } from '../src/server.mjs';
@@ -28,7 +27,7 @@ const WAIT_MS = 20_000;
 const RETRY_MS = 100;
 const fx = (...p) => path.join(ROOT, 'test', 'fixtures', ...p);
 
-const out = path.resolve(process.argv[2] ?? path.join(ROOT, 'screenshot.png'));
+const out = path.resolve(process.argv[2] ?? path.join(ROOT, 'screenshots'));
 const chromeBin = process.env.CHROME || CHROME_NAMES.map((name) => which(name, CHROME_PATH)).find(Boolean);
 if (!chromeBin) {
   console.error('screenshot: Chrome が見つからない。CHROME=<Chrome の実行ファイル> で場所を指定する');
@@ -162,15 +161,12 @@ try {
   await Promise.all(['Page.enable', 'Runtime.enable'].map((m) => send(m, {}, sessionId)));
   await send('Emulation.setDeviceMetricsOverride', { ...VIEWPORT, deviceScaleFactor: 1, mobile: false }, sessionId);
 
-  for (const s of SCENES) writeFileSync(path.join(tmp, s.name + '.png'), await capture(sessionId, url, s));
-
-  writeFileSync(path.join(tmp, 'sheet.html'), '<!doctype html><html lang="ja"><head><meta charset="utf-8">'
-    + `<link rel="stylesheet" href="${pathToFileURL(path.join(ROOT, 'ui', 'style.css'))}"><style>h1{margin:0;padding:14px 16px}img{display:block}</style></head><body>`
-    + SCENES.map((s) => `<h1>${s.name}</h1><img src="${s.name}.png">`).join('') + '</body></html>');
-  const sheet = await capture(sessionId, pathToFileURL(path.join(tmp, 'sheet.html')).href,
-    { name: 'sheet', steps: [], ready: '[...document.images].every((i) => i.complete && i.naturalWidth > 0)' });
-  writeFileSync(out, sheet);
-  console.log(out);
+  mkdirSync(out, { recursive: true });
+  for (const s of SCENES) {
+    const file = path.join(out, s.name + '.png');
+    writeFileSync(file, await capture(sessionId, url, s));
+    console.log(file);
+  }
 } catch (e) {
   console.error(`screenshot: ${e.message}`);
   process.exitCode = 1;
