@@ -8,6 +8,8 @@
 # 手元の設定（既定の置き場は ~/.config/paddock/config.json。--config ./config.json で手元に置いたとき）
 /config.json
 
+/screenshot.png
+
 # gh-triage の置き場をリポジトリの中に置いたとき（GH_TRIAGE_CACHE=<ここ>/.cache/gh-triage）
 .cache/
 

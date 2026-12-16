@@ -32,6 +32,7 @@ Other commands:
 ```sh
 make dev      # restart when the code changes
 make test     # run the tests
+make screenshot  # draw the page from test/fixtures into screenshot.png (needs Chrome)
 make agent    # macOS: keep it running under launchd
 ```
 

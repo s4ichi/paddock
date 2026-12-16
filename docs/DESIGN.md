@@ -93,6 +93,7 @@ connectors/            herdr, gh-triage, logseq, demo
 .claude/skills/        gh-triage (collection scripts and the planning procedure), paddock-connector (how to write a connector)
 ui/                    the page (a generic list; it does not know item kinds)
 scripts/launchd.mjs    keeps it running under launchd on macOS (make agent)
+scripts/screenshot.mjs draws the page from test/fixtures in headless Chrome into one PNG (make screenshot)
 test/                  make test
 ```
 
