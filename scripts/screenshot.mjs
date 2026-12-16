@@ -21,6 +21,7 @@ const SCENES = [
   { name: 'details', steps: [{ click: ROW_WITH_PRE_REVIEW }, { click: ROW_WITH_ACTION }], ready: detailsLoaded(2) },
   { name: 'action', steps: [{ click: ROW_WITH_ACTION }, { key: 'a' }], ready: DIALOG_OPEN, viewportOnly: true },
   { name: 'help', steps: [{ key: 'h', ctrl: true }], ready: "document.querySelector('#overlay:not([hidden]) .keys')", viewportOnly: true },
+  { name: 'board-light', theme: 'light', steps: [], ready: ROWS_DRAWN },
 ];
 const CHROME_NAMES = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'Google Chrome'];
 const CHROME_PATH = [process.env.PATH, '/Applications/Google Chrome.app/Contents/MacOS'].filter(Boolean).join(path.delimiter);
@@ -103,12 +104,14 @@ async function until(scene, what, fn) {
     await new Promise((r) => setTimeout(r, RETRY_MS));
   }
 }
-async function capture(session, url, { name: scene, steps, ready, viewportOnly = false }) {
+// 既定はページと同じダーク。テーマは選んでいなければ prefers-color-scheme で決まる
+async function capture(session, url, { name: scene, steps, ready, viewportOnly = false, theme = 'dark' }) {
   const evaluate = async (expression) => {
     const r = await send('Runtime.evaluate', { expression, returnByValue: true }, session);
     if (r.exceptionDetails) throw new Error(`${scene}: ${expression} が例外: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
     return r.result.value;
   };
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: theme }] }, session);
   const loaded = loads;
   const nav = await send('Page.navigate', { url }, session);
   if (nav.errorText) throw new Error(`${scene}: ${url} を開けない: ${nav.errorText}`);
