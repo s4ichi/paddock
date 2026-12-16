@@ -151,11 +151,12 @@ function move(d) {
   const n = r.findIndex((e) => Number(e.dataset.id) === sel);
   sel = Number(r[Math.max(0, Math.min(r.length - 1, n < 0 ? 0 : n + d))].dataset.id);
   render();
-  reveal(document.querySelector('.row.sel'), sel === Number(rows()[0].dataset.id));
+  reveal();
 }
-function reveal(el, first) {
+function reveal() {
+  const el = document.querySelector('.row.sel');
   if (!el) return;
-  if (first) return window.scrollTo(0, 0);
+  if (sel === Number(rows()[0].dataset.id)) return window.scrollTo(0, 0);
   const top = $('head').offsetHeight + 8, r = el.getBoundingClientRect();
   if (r.top < top) window.scrollBy(0, r.top - top);
   else if (r.bottom > window.innerHeight - 8) window.scrollBy(0, r.bottom - window.innerHeight + 8);
@@ -191,7 +192,7 @@ async function undo() {
   await poll(true);
   if (items().some((i) => i.id === u.id)) sel = u.id;
   say(`${u.name}: Undone (${u.label})`);
-  reveal(document.querySelector('.row.sel'), sel === Number(rows()[0]?.dataset.id));
+  reveal();
 }
 function snoozeUntil(tomorrow) {
   if (!tomorrow) return Date.now() + skew + 3 * 3600e3;
