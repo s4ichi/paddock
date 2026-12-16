@@ -1,4 +1,5 @@
 {"spaces": [
   {"id": "s1", "tabs": [{"id": "tb1", "terminals": [{"terminal": "t1", "status": "blocked", "app": "claude", "pane": "p1"}]}]},
-  {"id": "s3", "tabs": [{"id": "tb3", "terminals": [{"terminal": "t3", "status": "idle", "app": "claude", "pane": "p3"}]}]}
+  {"id": "s3", "tabs": [{"id": "tb3", "terminals": [{"terminal": "t3", "status": "idle", "app": "claude", "pane": "p3"}]}]},
+  {"id": "s5", "tabs": [{"id": "tb5", "terminals": [{"terminal": "t5", "app": "zsh", "pane": "p5"}]}]}
 ]}

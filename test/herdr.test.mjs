@@ -19,7 +19,7 @@ test('herdr: 端末が agent の item になる（節・並び・タイトル・
     ['working', 'info', ['t2']],
     ['idle', null, ['t4', 't3']],
     ['unknown', 'dim', []],
-  ], 'シェルだけの端末（t5）と終わった端末（t6）は出さない');
+  ], 'シェルだけの端末（t5。GUI が app: zsh と返しても）と終わった端末（t6）は出さない');
 
   const [t1] = agents.sections[0].items;
   assert.deepEqual([t1.name, t1.title, t1.summary, t1.state, t1.tone, t1.at], ['dotfiles', 'gh-triage を直す', undefined, 'blocked', 'bad', 1800000000000]);
