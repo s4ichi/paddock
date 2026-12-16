@@ -3,6 +3,11 @@
 <title>Paddock</title>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg"><meta name="theme-color" content="#0d1117">
 <link rel="stylesheet" href="/style.css">
+<script>
+  const theme = localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name=theme-color]').content = theme === 'light' ? '#ffffff' : '#0d1117';
+</script>
 </head><body>
 <header id="head"></header>
 <main id="main"></main>
