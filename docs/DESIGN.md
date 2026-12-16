@@ -95,9 +95,9 @@ connectors/            herdr, gh-triage, logseq, demo
 .claude/skills/        gh-triage (collection scripts and the planning procedure), paddock-connector (how to write a connector)
 ui/                    the page (a generic list; it does not know item kinds)
 scripts/launchd.mjs    keeps it running under launchd on macOS (make agent)
-scripts/screenshot.mjs draws the page from test/fixtures in headless Chrome into one PNG (make screenshot)
+scripts/screenshot.mjs draws the page from test/fixtures in headless Chrome, one PNG per scene (make screenshot)
 test/                  make test
-.github/workflows/ci.yml  make test on Node 22.13.0 and the current LTS; a screenshot on each pull request
+.github/workflows/ci.yml  make test on Node 22.13.0 and the current LTS; screenshots on each pull request, committed to the screenshots branch and shown in a table in a comment
 ```
 
 ## Non-goals

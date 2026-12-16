@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      contents: read
+      contents: write # 画像を screenshots ブランチに置く
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,20 +45,43 @@ jobs:
           node-version: lts/*
       # 画面は日本語で、ランナーには日本語を描けるフォントが入っていない
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
-      - run: make screenshot
-      - id: upload
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          path: screenshot.png
-          archive: false
-          if-no-files-found: error
-      # fork からの pull request は token が読み取りだけなので、コメントできない
+      # 場面の順に、書いた PNG のパスを 1 行ずつ出す
+      - run: node scripts/screenshot.mjs | tee "$RUNNER_TEMP/screenshots.txt"
+      # private なリポジトリでは artifact の URL を画像として埋め込めない。リポジトリの中のファイルなら読める人に表示される。
+      # 画像は screenshots ブランチに commit し、コメントの表に並べる。
+      # fork からの pull request は token が読み取りだけなので、commit もコメントもできない
       - if: github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
-          URL: ${{ steps.upload.outputs.artifact-url }}
         run: |
-          gh pr comment "$PR" --edit-last --create-if-none --body "Screenshot of the page at ${SHA::7}, rendered from test/fixtures: [screenshot.png]($URL)"
+          set -euo pipefail
+          dir="pr-$PR/$SHA"
+          tree='[]'
+          while read -r f; do
+            blob=$(base64 -w0 "$f" | jq -Rs '{encoding: "base64", content: .}' | gh api "repos/$GH_REPO/git/blobs" --input - --jq .sha)
+            tree=$(jq -c --arg p "$dir/$(basename "$f")" --arg s "$blob" '. + [{path: $p, mode: "100644", type: "blob", sha: $s}]' <<<"$tree")
+          done <"$RUNNER_TEMP/screenshots.txt"
+          tree=$(jq -n --argjson t "$tree" '{tree: $t}' | gh api "repos/$GH_REPO/git/trees" --input - --jq .sha)
+          # 先の commit を親にしてつなぐ。親のない commit は消されて、古いコメントの画像が切れる
+          for attempt in 1 2 3; do
+            parent=$(gh api "repos/$GH_REPO/git/ref/heads/screenshots" --jq .object.sha 2>/dev/null) || parent=''
+            commit=$(jq -n --arg t "$tree" --arg p "$parent" --arg m "Screenshots of #$PR at ${SHA::7}" \
+              '{message: $m, tree: $t, parents: (if $p == "" then [] else [$p] end)}' | gh api "repos/$GH_REPO/git/commits" --input - --jq .sha)
+            if [ -n "$parent" ]; then
+              gh api -X PATCH "repos/$GH_REPO/git/refs/heads/screenshots" -f sha="$commit" -F force=false >/dev/null && break
+            else
+              gh api "repos/$GH_REPO/git/refs" -f ref=refs/heads/screenshots -f sha="$commit" >/dev/null && break
+            fi
+            [ "$attempt" = 3 ] && exit 1
+          done
+          head='|'; sep='|'; cells='|'
+          while read -r f; do
+            n=$(basename "$f" .png)
+            head+=" $n |"; sep+=' --- |'
+            cells+=" ![$n](https://github.com/$GH_REPO/blob/$commit/$dir/$n.png?raw=true) |"
+          done <"$RUNNER_TEMP/screenshots.txt"
+          printf 'Screenshots of the page at %s, rendered from test/fixtures:\n\n%s\n%s\n%s\n' "${SHA::7}" "$head" "$sep" "$cells" \
+            | gh pr comment "$PR" --edit-last --create-if-none --body-file -
