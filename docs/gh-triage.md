@@ -44,7 +44,7 @@ If it has not, Paddock is not running or the path in step 2 points somewhere els
 
 ## Muting
 
-A PR muted on the page (`m`) is recorded in the receipt, and the next collection treats it as quiet: it is hidden and gets no pre-review. `mute.txt` in the cache directory does the same from the skill's side (one PR per line, as `OWNER/REPO#N` or the PR's URL).
+A PR muted on the page (`C-m`) is recorded in the receipt, and the next collection treats it as quiet: it is hidden and gets no pre-review. `mute.txt` in the cache directory does the same from the skill's side (one PR per line, as `OWNER/REPO#N` or the PR's URL).
 
 ## Files in the cache directory
 
