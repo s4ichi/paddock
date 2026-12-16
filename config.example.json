@@ -1,0 +1,8 @@
+{
+  "connectors": {
+    "herdr": {},
+    "gh-triage": { "cache": "~/src/paddock/.cache/gh-triage" },
+    "logseq": { "path": "~/Documents/notes" }
+  },
+  "open": { "schemes": ["logseq:"] }
+}

@@ -1,0 +1,3 @@
+# 見ないと決めた PR
+acme/infra#300   # lock の配布は追わない
+https://github.com/acme/gone/pull/9

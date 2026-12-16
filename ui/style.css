@@ -1,0 +1,42 @@
+:root{--bg:#0d1117;--panel:#161b22;--line:#21262d;--fg:#c9d1d9;--dim:#6e7681;--red:#f85149;--green:#3fb950;--blue:#58a6ff;--yellow:#d29922}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;z-index:1}
+header b{font-weight:600} .spacer{flex:1}
+main{padding:0 16px 48px;max-width:1280px;margin:0 auto}
+h1{font-size:13px;margin:28px 0 0;padding-top:14px;border-top:1px solid var(--line);color:var(--dim);font-weight:600}
+h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin:22px 0 6px;font-weight:600}
+.row{display:grid;grid-template-columns:14px minmax(140px,240px) 1fr auto;gap:12px;padding:5px 8px;border:1px solid transparent;border-radius:6px;align-items:baseline}
+.row.sel{border-color:var(--blue);background:var(--panel)}
+.row.dimmed{opacity:.5}
+.row .name,.row .text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .meta{color:var(--dim);white-space:nowrap;display:flex;gap:10px}
+.sub{color:var(--dim);font-size:12px}
+a{color:inherit;text-decoration:none} a:hover{text-decoration:underline}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--dim)}
+/* tone: connector が item・タグ・バッジ・節に付ける色。意味は connector が決める */
+.bad{color:var(--red)} .ok{color:var(--green)} .info{color:var(--blue)} .warn{color:var(--yellow)} .dim{color:var(--dim)}
+.dot.bad{background:var(--red)} .dot.ok{background:var(--green)} .dot.info{background:var(--blue)} .dot.warn{background:var(--yellow)}
+.tag{border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:11px}
+.review{margin:2px 8px 10px 34px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow-wrap:anywhere;font:13px/1.65 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
+.review a{color:var(--blue)} .review a:hover{text-decoration:underline}
+.review ul,.review ol{margin:2px 0;padding-left:20px} .review li{margin:2px 0}
+.review p{margin:6px 0} .review h1,.review h2,.review h3,.review h4{font-size:13px;margin:10px 0 4px;padding:0;border:0;color:var(--fg);letter-spacing:0;text-transform:none}
+.review h4.part{color:var(--dim);font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-top:14px} .review h4.part:first-child{margin-top:0}
+.review code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.review pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;overflow-x:auto;white-space:pre}
+.review pre code{border:0;padding:0;background:none}
+.err{color:var(--yellow);padding:6px 8px}
+.empty{color:var(--dim);padding:40px 8px}
+#overlay{position:fixed;inset:0;background:rgba(1,4,9,.7);display:flex;align-items:flex-start;justify-content:center;padding-top:14vh;z-index:2}
+#overlay[hidden]{display:none}
+.box{width:min(640px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.box h3{margin:0 0 10px;font-size:13px}
+.box .opt{padding:4px 8px;border:1px solid transparent;border-radius:6px;cursor:pointer;display:flex;gap:10px}
+.box .opt.sel{border-color:var(--blue)}
+.box label{display:block;color:var(--dim);font-size:11px;margin:8px 0 2px}
+.box input,.box textarea{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
+.box textarea{min-height:110px;resize:vertical}
+.box pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;overflow:auto;max-height:40vh;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+.box .hint{color:var(--dim);font-size:11px;margin-top:10px}
+@media (max-width:720px){.row{grid-template-columns:14px 1fr}.row .text,.row .meta{grid-column:2}}

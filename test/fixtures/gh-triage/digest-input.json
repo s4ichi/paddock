@@ -1,0 +1,146 @@
+{
+ "repo": "acme/api",
+ "number": "101",
+ "view": {
+  "title": "セッションの期限を足す",
+  "body": "期限を   設定できるようにする。\n\n詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 詳細 ",
+  "author": {
+   "login": "alice"
+  },
+  "baseRefName": "main",
+  "headRefName": "feature/expire",
+  "isDraft": false,
+  "additions": 180,
+  "deletions": 20,
+  "reviewDecision": "REVIEW_REQUIRED",
+  "labels": [
+   {
+    "name": "backend"
+   }
+  ],
+  "url": "https://github.com/acme/api/pull/101",
+  "createdAt": "2026-12-11T09:00:00Z",
+  "commits": [
+   {},
+   {},
+   {}
+  ],
+  "files": [
+   {
+    "path": "internal/auth/session.go",
+    "additions": 60,
+    "deletions": 10
+   },
+   {
+    "path": "go.sum",
+    "additions": 40,
+    "deletions": 5
+   },
+   {
+    "path": "infra/prod/iam.tf",
+    "additions": 12,
+    "deletions": 0
+   },
+   {
+    "path": "internal/auth/session_test.go",
+    "additions": 8,
+    "deletions": 5
+   },
+   {
+    "path": "docs/long.md",
+    "additions": 60,
+    "deletions": 0
+   }
+  ],
+  "statusCheckRollup": [
+   {
+    "name": "test",
+    "conclusion": "FAILURE",
+    "completedAt": "2026-12-12T09:00:00Z"
+   },
+   {
+    "name": "test",
+    "conclusion": "SUCCESS",
+    "completedAt": "2026-12-13T09:00:00Z"
+   },
+   {
+    "name": "lint",
+    "conclusion": "FAILURE",
+    "completedAt": "2026-12-13T09:00:00Z"
+   },
+   {
+    "context": "atlantis/plan",
+    "state": "ERROR",
+    "startedAt": "2026-12-13T09:00:00Z"
+   }
+  ]
+ },
+ "diff": "diff --git a/internal/auth/session.go b/internal/auth/session.go\n--- a/internal/auth/session.go\n+++ b/internal/auth/session.go\n@@ -1,4 +1,9 @@\n package auth\n+// TODO: 期限を設定から読む\n+func Expire() { time.Sleep(3) }\n-func old() {}\n+var insecure = &tls.Config{InsecureSkipVerify: true}\ndiff --git a/go.sum b/go.sum\n--- a/go.sum\n+++ b/go.sum\n+example.com/x v1.0.0 h1:abc\ndiff --git a/infra/prod/iam.tf b/infra/prod/iam.tf\n--- a/infra/prod/iam.tf\n+++ b/infra/prod/iam.tf\n@@ -1 +1,3 @@\n+  \"Action\": [\"*\"]\n+  cidr_blocks = [\"0.0.0.0/0\"]\n+  force_destroy = true\ndiff --git a/internal/auth/session_test.go b/internal/auth/session_test.go\n--- a/internal/auth/session_test.go\n+++ b/internal/auth/session_test.go\n+func TestExpire(t *testing.T) {}\ndiff --git a/docs/long.md b/docs/long.md\n+line 0\n+line 1\n+line 2\n+line 3\n+line 4\n+line 5\n+line 6\n+line 7\n+line 8\n+line 9\n+line 10\n+line 11\n+line 12\n+line 13\n+line 14\n+line 15\n+line 16\n+line 17\n+line 18\n+line 19\n+line 20\n+line 21\n+line 22\n+line 23\n+line 24\n+line 25\n+line 26\n+line 27\n+line 28\n+line 29\n+line 30\n+line 31\n+line 32\n+line 33\n+line 34\n+line 35\n+line 36\n+line 37\n+line 38\n+line 39\n+line 40\n+line 41\n+line 42\n+line 43\n+line 44\n+line 45\n+line 46\n+line 47\n+line 48\n+line 49\n+line 50\n+line 51\n+line 52\n+line 53\n+line 54\n+line 55\n+line 56\n+line 57\n+line 58\n+line 59\n",
+ "threads": {
+  "reviewThreads": {
+   "nodes": [
+    {
+     "isResolved": false,
+     "path": "internal/auth/session.go",
+     "comments": {
+      "nodes": [
+       {
+        "author": {
+         "login": "bob"
+        },
+        "body": "Sleep は\nやめたい"
+       },
+       {
+        "author": {
+         "login": "alice"
+        },
+        "body": "はい"
+       }
+      ]
+     }
+    },
+    {
+     "isResolved": true,
+     "path": "go.sum",
+     "comments": {
+      "nodes": [
+       {
+        "author": {
+         "login": "bob"
+        },
+        "body": "済み"
+       }
+      ]
+     }
+    },
+    {
+     "isResolved": false,
+     "path": "x",
+     "comments": {
+      "nodes": []
+     }
+    }
+   ]
+  },
+  "comments": {
+   "nodes": [
+    {
+     "author": {
+      "login": "atlantis-bot"
+     },
+     "body": "plan ok"
+    },
+    {
+     "author": null,
+     "body": "消えたユーザー"
+    },
+    {
+     "author": {
+      "login": "carol"
+     },
+     "body": "先に設計を見たいです"
+    }
+   ]
+  }
+ }
+}

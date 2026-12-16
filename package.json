@@ -1,0 +1,17 @@
+{
+  "name": "paddock",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local board that shows what connectors put into it (agents, pull requests, todos) and lets you act on it.",
+  "engines": { "node": ">=22.13" },
+  "bin": { "paddock": "bin/paddock.mjs" },
+  "exports": {
+    "./sdk": "./sdk/index.mjs"
+  },
+  "scripts": {
+    "start": "node bin/paddock.mjs serve",
+    "dev": "node --watch bin/paddock.mjs serve",
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}

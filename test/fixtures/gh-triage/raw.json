@@ -1,0 +1,1592 @@
+{
+ "now": "2026-12-14T09:00:00.000Z",
+ "me": "mika",
+ "teams": [
+  "acme/platform",
+  "acme/sre"
+ ],
+ "ids_by_kind": {
+  "review_request": [
+   "PR_acme_api_101",
+   "PR_acme_api_102",
+   "PR_acme_web_7",
+   "PR_acme_web_20",
+   "PR_acme_web_21",
+   "PR_acme_old_3",
+   "PR_acme_noisy_55",
+   "PR_acme_api_90",
+   "PR_acme_api_95",
+   "PR_acme_infra_300",
+   "PR_acme_web_30",
+   "PR_deleted_1"
+  ],
+  "own_pr": [
+   "PR_acme_api_201",
+   "PR_acme_api_202",
+   "PR_acme_web_40",
+   "PR_acme_api_203",
+   "PR_acme_web_41"
+  ],
+  "involved": [
+   "PR_acme_web_30",
+   "PR_acme_docs_12",
+   "PR_acme_docs_13"
+  ]
+ },
+ "details": {
+  "PR_acme_api_101": {
+   "id": "PR_acme_api_101",
+   "number": 101,
+   "title": "Timeout を context に置き換える",
+   "url": "https://github.com/acme/api/pull/101",
+   "isDraft": false,
+   "createdAt": "2026-12-11T09:00:00Z",
+   "updatedAt": "2026-12-14T04:12:00Z",
+   "bodyText": "リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 リトライの  timeout を\n\ncontext に寄せる 🚀 ",
+   "repository": {
+    "nameWithOwner": "acme/api"
+   },
+   "author": {
+    "login": "alice",
+    "__typename": "User"
+   },
+   "baseRefName": "main",
+   "headRefName": "feature/101",
+   "additions": 120,
+   "deletions": 40,
+   "changedFiles": 5,
+   "reviewDecision": null,
+   "mergeable": "MERGEABLE",
+   "mergeStateStatus": "CLEAN",
+   "viewerSubscription": "SUBSCRIBED",
+   "labels": {
+    "nodes": [
+     {
+      "name": "backend"
+     },
+     {
+      "name": "needs-review"
+     }
+    ]
+   },
+   "reviewRequests": {
+    "nodes": [
+     {
+      "requestedReviewer": {
+       "__typename": "User",
+       "login": "mika"
+      }
+     }
+    ]
+   },
+   "reviews": {
+    "nodes": []
+   },
+   "reviewThreads": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "comments": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "commits": {
+    "nodes": [
+     {
+      "commit": {
+       "oid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "committedDate": "2026-12-12T09:00:00Z",
+       "statusCheckRollup": {
+        "state": "SUCCESS"
+       }
+      }
+     }
+    ]
+   },
+   "timelineItems": {
+    "nodes": [
+     {
+      "__typename": "ReviewRequestedEvent",
+      "createdAt": "2026-12-12T09:00:00Z",
+      "requestedReviewer": {
+       "__typename": "User",
+       "login": "mika"
+      }
+     }
+    ]
+   }
+  },
+  "PR_acme_api_102": {
+   "id": "PR_acme_api_102",
+   "number": 102,
+   "title": "role を足す",
+   "url": "https://github.com/acme/api/pull/102",
+   "isDraft": false,
+   "createdAt": "2026-12-04T09:00:00Z",
+   "updatedAt": "2026-12-13T21:00:00Z",
+   "bodyText": "",
+   "repository": {
+    "nameWithOwner": "acme/api"
+   },
+   "author": {
+    "login": "bob",
+    "__typename": "User"
+   },
+   "baseRefName": "main",
+   "headRefName": "feature/102",
+   "additions": 300,
+   "deletions": 200,
+   "changedFiles": 12,
+   "reviewDecision": null,
+   "mergeable": "MERGEABLE",
+   "mergeStateStatus": "CLEAN",
+   "viewerSubscription": "SUBSCRIBED",
+   "labels": {
+    "nodes": []
+   },
+   "reviewRequests": {
+    "nodes": [
+     {
+      "requestedReviewer": {
+       "__typename": "Team",
+       "slug": "platform",
+       "organization": {
+        "login": "acme"
+       }
+      }
+     }
+    ]
+   },
+   "reviews": {
+    "nodes": [
+     {
+      "author": {
+       "login": "mika",
+       "__typename": "User"
+      },
+      "state": "COMMENTED",
+      "submittedAt": "2026-12-10T09:00:00Z",
+      "commit": {
+       "oid": "cccccccccccccccccccccccccccccccccccccccc"
+      }
+     }
+    ]
+   },
+   "reviewThreads": {
+    "totalCount": 3,
+    "nodes": [
+     {
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "src/app.go",
+      "comments": {
+       "nodes": [
+        {
+         "author": {
+          "login": "mika",
+          "__typename": "User"
+         },
+         "createdAt": "2026-12-10T09:00:00Z",
+         "body": "ここは nil になりうる",
+         "url": "https://github.com/acme/x/pull/1#c1"
+        },
+        {
+         "author": {
+          "login": "bob",
+          "__typename": "User"
+         },
+         "createdAt": "2026-12-13T09:00:00Z",
+         "body": "@mika 直しました。見てもらえますか",
+         "url": "https://github.com/acme/x/pull/1#c2"
+        }
+       ]
+      }
+     },
+     {
+      "isResolved": true,
+      "isOutdated": false,
+      "path": "src/app.go",
+      "comments": {
+       "nodes": [
+        {
+         "author": {
+          "login": "bob",
+          "__typename": "User"
+         },
+         "createdAt": "2026-12-11T09:00:00Z",
+         "body": "解決済み",
+         "url": "https://github.com/acme/x/pull/1#c3"
+        }
+       ]
+      }
+     },
+     {
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "src/b.go",
+      "comments": {
+       "nodes": [
+        {
+         "author": {
+          "login": "sonarcloud",
+          "__typename": "Bot"
+         },
+         "createdAt": "2026-12-12T09:00:00Z",
+         "body": "Code smell",
+         "url": "https://github.com/acme/x/pull/1#c4"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "comments": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "commits": {
+    "nodes": [
+     {
+      "commit": {
+       "oid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "committedDate": "2026-12-13T09:00:00Z",
+       "statusCheckRollup": {
+        "state": "SUCCESS"
+       }
+      }
+     }
+    ]
+   },
+   "timelineItems": {
+    "nodes": [
+     {
+      "__typename": "ReviewRequestedEvent",
+      "createdAt": "2026-12-05T09:00:00Z",
+      "requestedReviewer": {
+       "__typename": "Team",
+       "slug": "platform"
+      }
+     }
+    ]
+   }
+  },
+  "PR_acme_web_7": {
+   "id": "PR_acme_web_7",
+   "number": 7,
+   "title": "ヘッダーの色を直す",
+   "url": "https://github.com/acme/web/pull/7",
+   "isDraft": false,
+   "createdAt": "2026-12-12T09:00:00Z",
+   "updatedAt": "2026-12-12T21:00:00Z",
+   "bodyText": "",
+   "repository": {
+    "nameWithOwner": "acme/web"
+   },
+   "author": {
+    "login": "carol",
+    "__typename": "User"
+   },
+   "baseRefName": "main",
+   "headRefName": "feature/7",
+   "additions": 30,
+   "deletions": 10,
+   "changedFiles": 2,
+   "reviewDecision": "APPROVED",
+   "mergeable": "MERGEABLE",
+   "mergeStateStatus": "CLEAN",
+   "viewerSubscription": "SUBSCRIBED",
+   "labels": {
+    "nodes": []
+   },
+   "reviewRequests": {
+    "nodes": [
+     {
+      "requestedReviewer": {
+       "__typename": "Team",
+       "slug": "sre",
+       "organization": {
+        "login": "acme"
+       }
+      }
+     }
+    ]
+   },
+   "reviews": {
+    "nodes": [
+     {
+      "author": {
+       "login": "bob",
+       "__typename": "User"
+      },
+      "state": "CHANGES_REQUESTED",
+      "submittedAt": "2026-12-12T11:24:00Z",
+      "commit": {
+       "oid": "cccccccccccccccccccccccccccccccccccccccc"
+      }
+     },
+     {
+      "author": {
+       "login": "bob",
+       "__typename": "User"
+      },
+      "state": "APPROVED",
+      "submittedAt": "2026-12-12T18:36:00Z",
+      "commit": {
+       "oid": "cccccccccccccccccccccccccccccccccccccccc"
+      }
+     }
+    ]
+   },
+   "reviewThreads": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "comments": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "commits": {
+    "nodes": [
+     {
+      "commit": {
+       "oid": "0000000000000000000000000000000000000007",
+       "committedDate": "2026-12-12T09:00:00Z",
+       "statusCheckRollup": {
+        "state": "FAILURE"
+       }
+      }
+     }
+    ]
+   },
+   "timelineItems": {
+    "nodes": [
+     {
+      "__typename": "ReviewRequestedEvent",
+      "createdAt": "2026-12-12T09:00:00Z",
+      "requestedReviewer": {
+       "__typename": "Team",
+       "slug": "sre"
+      }
+     }
+    ]
+   }
+  },
+  "PR_acme_web_20": {
+   "id": "PR_acme_web_20",
+   "number": 20,
+   "title": "Bump lodash from 4.17.20 to 4.17.21",
+   "url": "https://github.com/acme/web/pull/20",
+   "isDraft": false,
+   "createdAt": "2026-12-06T09:00:00Z",
+   "updatedAt": "2026-12-06T09:00:00Z",
+   "bodyText": "",
+   "repository": {
+    "nameWithOwner": "acme/web"
+   },
+   "author": {
+    "login": "dependabot[bot]",
+    "__typename": "Bot"
+   },
+   "baseRefName": "main",
+   "headRefName": "feature/20",
+   "additions": 30,
+   "deletions": 10,
+   "changedFiles": 2,
+   "reviewDecision": null,
+   "mergeable": "CONFLICTING",
+   "mergeStateStatus": "CLEAN",
+   "viewerSubscription": "SUBSCRIBED",
+   "labels": {
+    "nodes": []
+   },
+   "reviewRequests": {
+    "nodes": [
+     {
+      "requestedReviewer": {
+       "__typename": "Team",
+       "slug": "platform",
+       "organization": {
+        "login": "acme"
+       }
+      }
+     }
+    ]
+   },
+   "reviews": {
+    "nodes": []
+   },
+   "reviewThreads": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "comments": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "commits": {
+    "nodes": [
+     {
+      "commit": {
+       "oid": "0000000000000000000000000000000000000014",
+       "committedDate": "2026-12-12T09:00:00Z",
+       "statusCheckRollup": {
+        "state": "ERROR"
+       }
+      }
+     }
+    ]
+   },
+   "timelineItems": {
+    "nodes": [
+     {
+      "__typename": "ReviewRequestedEvent",
+      "createdAt": "2026-12-06T09:00:00Z",
+      "requestedReviewer": {
+       "__typename": "Team",
+       "slug": "platform"
+      }
+     }
+    ]
+   }
+  },
+  "PR_acme_web_21": {
+   "id": "PR_acme_web_21",
+   "number": 21,
+   "title": "Bump lodash from 4.17.20 to 4.17.22",
+   "url": "https://github.com/acme/web/pull/21",
+   "isDraft": false,
+   "createdAt": "2026-12-13T09:00:00Z",
+   "updatedAt": "2026-12-13T09:00:00Z",
+   "bodyText": "",
+   "repository": {
+    "nameWithOwner": "acme/web"
+   },
+   "author": {
+    "login": "dependabot[bot]",
+    "__typename": "Bot"
+   },
+   "baseRefName": "main",
+   "headRefName": "feature/21",
+   "additions": 30,
+   "deletions": 10,
+   "changedFiles": 2,
+   "reviewDecision": null,
+   "mergeable": "MERGEABLE",
+   "mergeStateStatus": "CLEAN",
+   "viewerSubscription": "SUBSCRIBED",
+   "labels": {
+    "nodes": []
+   },
+   "reviewRequests": {
+    "nodes": [
+     {
+      "requestedReviewer": {
+       "__typename": "Team",
+       "slug": "platform",
+       "organization": {
+        "login": "acme"
+       }
+      }
+     }
+    ]
+   },
+   "reviews": {
+    "nodes": []
+   },
+   "reviewThreads": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "comments": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "commits": {
+    "nodes": [
+     {
+      "commit": {
+       "oid": "0000000000000000000000000000000000000015",
+       "committedDate": "2026-12-12T09:00:00Z",
+       "statusCheckRollup": {
+        "state": "SUCCESS"
+       }
+      }
+     }
+    ]
+   },
+   "timelineItems": {
+    "nodes": [
+     {
+      "__typename": "ReviewRequestedEvent",
+      "createdAt": "2026-12-13T09:00:00Z",
+      "requestedReviewer": {
+       "__typename": "Team",
+       "slug": "platform"
+      }
+     }
+    ]
+   }
+  },
+  "PR_acme_old_3": {
+   "id": "PR_acme_old_3",
+   "number": 3,
+   "title": "古い提案",
+   "url": "https://github.com/acme/old/pull/3",
+   "isDraft": false,
+   "createdAt": "2026-05-28T09:00:00Z",
+   "updatedAt": "2026-09-15T09:00:00Z",
+   "bodyText": "",
+   "repository": {
+    "nameWithOwner": "acme/old"
+   },
+   "author": {
+    "login": "dave",
+    "__typename": "User"
+   },
+   "baseRefName": "main",
+   "headRefName": "feature/3",
+   "additions": 30,
+   "deletions": 10,
+   "changedFiles": 2,
+   "reviewDecision": null,
+   "mergeable": "MERGEABLE",
+   "mergeStateStatus": "CLEAN",
+   "viewerSubscription": "SUBSCRIBED",
+   "labels": {
+    "nodes": []
+   },
+   "reviewRequests": {
+    "nodes": [
+     {
+      "requestedReviewer": {
+       "__typename": "User",
+       "login": "mika"
+      }
+     }
+    ]
+   },
+   "reviews": {
+    "nodes": []
+   },
+   "reviewThreads": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "comments": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "commits": {
+    "nodes": [
+     {
+      "commit": {
+       "oid": "0000000000000000000000000000000000000003",
+       "committedDate": "2026-09-10T09:00:00Z",
+       "statusCheckRollup": {
+        "state": "SUCCESS"
+       }
+      }
+     }
+    ]
+   },
+   "timelineItems": {
+    "nodes": [
+     {
+      "__typename": "ReviewRequestedEvent",
+      "createdAt": "2026-05-29T09:00:00Z",
+      "requestedReviewer": {
+       "__typename": "User",
+       "login": "mika"
+      }
+     }
+    ]
+   }
+  },
+  "PR_acme_noisy_55": {
+   "id": "PR_acme_noisy_55",
+   "number": 55,
+   "title": "通知を切った PR",
+   "url": "https://github.com/acme/noisy/pull/55",
+   "isDraft": false,
+   "createdAt": "2026-12-10T09:00:00Z",
+   "updatedAt": "2026-12-12T09:00:00Z",
+   "bodyText": "",
+   "repository": {
+    "nameWithOwner": "acme/noisy"
+   },
+   "author": {
+    "login": "erin",
+    "__typename": "User"
+   },
+   "baseRefName": "main",
+   "headRefName": "feature/55",
+   "additions": 30,
+   "deletions": 10,
+   "changedFiles": 2,
+   "reviewDecision": null,
+   "mergeable": "MERGEABLE",
+   "mergeStateStatus": "CLEAN",
+   "viewerSubscription": "UNSUBSCRIBED",
+   "labels": {
+    "nodes": []
+   },
+   "reviewRequests": {
+    "nodes": [
+     {
+      "requestedReviewer": {
+       "__typename": "Team",
+       "slug": "platform",
+       "organization": {
+        "login": "acme"
+       }
+      }
+     }
+    ]
+   },
+   "reviews": {
+    "nodes": []
+   },
+   "reviewThreads": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "comments": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "commits": {
+    "nodes": [
+     {
+      "commit": {
+       "oid": "0000000000000000000000000000000000000037",
+       "committedDate": "2026-12-12T09:00:00Z",
+       "statusCheckRollup": {
+        "state": "SUCCESS"
+       }
+      }
+     }
+    ]
+   },
+   "timelineItems": {
+    "nodes": [
+     {
+      "__typename": "ReviewRequestedEvent",
+      "createdAt": "2026-12-10T09:00:00Z",
+      "requestedReviewer": {
+       "__typename": "Team",
+       "slug": "platform"
+      }
+     }
+    ]
+   }
+  },
+  "PR_acme_api_90": {
+   "id": "PR_acme_api_90",
+   "number": 90,
+   "title": "WIP: 新しい認可",
+   "url": "https://github.com/acme/api/pull/90",
+   "isDraft": true,
+   "createdAt": "2026-10-30T09:00:00Z",
+   "updatedAt": "2026-12-02T09:00:00Z",
+   "bodyText": "",
+   "repository": {
+    "nameWithOwner": "acme/api"
+   },
+   "author": {
+    "login": "frank",
+    "__typename": "User"
+   },
+   "baseRefName": "main",
+   "headRefName": "feature/90",
+   "additions": 900,
+   "deletions": 100,
+   "changedFiles": 30,
+   "reviewDecision": null,
+   "mergeable": "MERGEABLE",
+   "mergeStateStatus": "CLEAN",
+   "viewerSubscription": "SUBSCRIBED",
+   "labels": {
+    "nodes": []
+   },
+   "reviewRequests": {
+    "nodes": [
+     {
+      "requestedReviewer": {
+       "__typename": "User",
+       "login": "mika"
+      }
+     }
+    ]
+   },
+   "reviews": {
+    "nodes": []
+   },
+   "reviewThreads": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "comments": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "commits": {
+    "nodes": [
+     {
+      "commit": {
+       "oid": "000000000000000000000000000000000000005a",
+       "committedDate": "2026-12-12T09:00:00Z",
+       "statusCheckRollup": {
+        "state": "SUCCESS"
+       }
+      }
+     }
+    ]
+   },
+   "timelineItems": {
+    "nodes": [
+     {
+      "__typename": "ReviewRequestedEvent",
+      "createdAt": "2026-11-04T09:00:00Z",
+      "requestedReviewer": {
+       "__typename": "User",
+       "login": "mika"
+      }
+     }
+    ]
+   }
+  },
+  "PR_acme_api_95": {
+   "id": "PR_acme_api_95",
+   "number": 95,
+   "title": "ログの形式を変える",
+   "url": "https://github.com/acme/api/pull/95",
+   "isDraft": false,
+   "createdAt": "2026-12-08T09:00:00Z",
+   "updatedAt": "2026-12-11T09:00:00Z",
+   "bodyText": "",
+   "repository": {
+    "nameWithOwner": "acme/api"
+   },
+   "author": {
+    "login": "gina",
+    "__typename": "User"
+   },
+   "baseRefName": "main",
+   "headRefName": "feature/95",
+   "additions": 30,
+   "deletions": 10,
+   "changedFiles": 2,
+   "reviewDecision": null,
+   "mergeable": "MERGEABLE",
+   "mergeStateStatus": "CLEAN",
+   "viewerSubscription": "SUBSCRIBED",
+   "labels": {
+    "nodes": []
+   },
+   "reviewRequests": {
+    "nodes": [
+     {
+      "requestedReviewer": {
+       "__typename": "User",
+       "login": "mika"
+      }
+     }
+    ]
+   },
+   "reviews": {
+    "nodes": [
+     {
+      "author": {
+       "login": "mika",
+       "__typename": "User"
+      },
+      "state": "PENDING",
+      "submittedAt": null,
+      "commit": {
+       "oid": "dddddddddddddddddddddddddddddddddddddddd"
+      }
+     }
+    ]
+   },
+   "reviewThreads": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "comments": {
+    "totalCount": 2,
+    "nodes": [
+     {
+      "author": {
+       "login": "mika",
+       "__typename": "User"
+      },
+      "createdAt": "2026-12-11T09:00:00Z",
+      "body": "方針を先に相談したい",
+      "url": "https://github.com/acme/x/pull/1#c5"
+     },
+     {
+      "author": {
+       "login": "github-actions[bot]",
+       "__typename": "Bot"
+      },
+      "createdAt": "2026-12-12T09:00:00Z",
+      "body": "preview deployed",
+      "url": "https://github.com/acme/x/pull/1#c6"
+     }
+    ]
+   },
+   "commits": {
+    "nodes": [
+     {
+      "commit": {
+       "oid": "000000000000000000000000000000000000005f",
+       "committedDate": "2026-12-09T09:00:00Z",
+       "statusCheckRollup": {
+        "state": "SUCCESS"
+       }
+      }
+     }
+    ]
+   },
+   "timelineItems": {
+    "nodes": [
+     {
+      "__typename": "ReviewRequestedEvent",
+      "createdAt": "2026-12-08T09:00:00Z",
+      "requestedReviewer": {
+       "__typename": "User",
+       "login": "mika"
+      }
+     }
+    ]
+   }
+  },
+  "PR_acme_infra_300": {
+   "id": "PR_acme_infra_300",
+   "number": 300,
+   "title": "全プロジェクトに lock を追加する",
+   "url": "https://github.com/acme/infra/pull/300",
+   "isDraft": false,
+   "createdAt": "2026-12-11T09:00:00Z",
+   "updatedAt": "2026-12-13T09:00:00Z",
+   "bodyText": "",
+   "repository": {
+    "nameWithOwner": "acme/infra"
+   },
+   "author": {
+    "login": "henry",
+    "__typename": "User"
+   },
+   "baseRefName": "main",
+   "headRefName": "feature/300",
+   "additions": 30,
+   "deletions": 10,
+   "changedFiles": 2,
+   "reviewDecision": null,
+   "mergeable": "MERGEABLE",
+   "mergeStateStatus": "CLEAN",
+   "viewerSubscription": "SUBSCRIBED",
+   "labels": {
+    "nodes": []
+   },
+   "reviewRequests": {
+    "nodes": [
+     {
+      "requestedReviewer": {
+       "__typename": "Team",
+       "slug": "sre",
+       "organization": {
+        "login": "acme"
+       }
+      }
+     }
+    ]
+   },
+   "reviews": {
+    "nodes": []
+   },
+   "reviewThreads": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "comments": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "commits": {
+    "nodes": [
+     {
+      "commit": {
+       "oid": "000000000000000000000000000000000000012c",
+       "committedDate": "2026-12-12T09:00:00Z",
+       "statusCheckRollup": {
+        "state": "SUCCESS"
+       }
+      }
+     }
+    ]
+   },
+   "timelineItems": {
+    "nodes": [
+     {
+      "__typename": "ReviewRequestedEvent",
+      "createdAt": "2026-12-11T09:00:00Z",
+      "requestedReviewer": {
+       "__typename": "Team",
+       "slug": "sre"
+      }
+     }
+    ]
+   }
+  },
+  "PR_acme_web_30": {
+   "id": "PR_acme_web_30",
+   "number": 30,
+   "title": "両方の検索に出る PR",
+   "url": "https://github.com/acme/web/pull/30",
+   "isDraft": false,
+   "createdAt": "2026-12-07T09:00:00Z",
+   "updatedAt": "2026-12-14T06:36:00Z",
+   "bodyText": "",
+   "repository": {
+    "nameWithOwner": "acme/web"
+   },
+   "author": {
+    "login": "ivy",
+    "__typename": "User"
+   },
+   "baseRefName": "main",
+   "headRefName": "feature/30",
+   "additions": 30,
+   "deletions": 10,
+   "changedFiles": 2,
+   "reviewDecision": null,
+   "mergeable": "MERGEABLE",
+   "mergeStateStatus": "CLEAN",
+   "viewerSubscription": "SUBSCRIBED",
+   "labels": {
+    "nodes": []
+   },
+   "reviewRequests": {
+    "nodes": [
+     {
+      "requestedReviewer": {
+       "__typename": "User",
+       "login": "mika"
+      }
+     }
+    ]
+   },
+   "reviews": {
+    "nodes": []
+   },
+   "reviewThreads": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "comments": {
+    "totalCount": 1,
+    "nodes": [
+     {
+      "author": {
+       "login": "ivy",
+       "__typename": "User"
+      },
+      "createdAt": "2026-12-14T06:36:00Z",
+      "body": "チームにも共有 @sre",
+      "url": "https://github.com/acme/x/pull/1#c7"
+     }
+    ]
+   },
+   "commits": {
+    "nodes": [
+     {
+      "commit": {
+       "oid": "000000000000000000000000000000000000001e",
+       "committedDate": "2026-12-12T09:00:00Z",
+       "statusCheckRollup": null
+      }
+     }
+    ]
+   },
+   "timelineItems": {
+    "nodes": []
+   }
+  },
+  "PR_acme_api_201": {
+   "id": "PR_acme_api_201",
+   "number": 201,
+   "title": "retry の上限を設定にする",
+   "url": "https://github.com/acme/api/pull/201",
+   "isDraft": false,
+   "createdAt": "2026-12-10T09:00:00Z",
+   "updatedAt": "2026-12-14T01:48:00Z",
+   "bodyText": "",
+   "repository": {
+    "nameWithOwner": "acme/api"
+   },
+   "author": {
+    "login": "mika",
+    "__typename": "User"
+   },
+   "baseRefName": "main",
+   "headRefName": "feature/201",
+   "additions": 30,
+   "deletions": 10,
+   "changedFiles": 2,
+   "reviewDecision": "APPROVED",
+   "mergeable": "MERGEABLE",
+   "mergeStateStatus": "CLEAN",
+   "viewerSubscription": "SUBSCRIBED",
+   "labels": {
+    "nodes": []
+   },
+   "reviewRequests": {
+    "nodes": []
+   },
+   "reviews": {
+    "nodes": [
+     {
+      "author": {
+       "login": "alice",
+       "__typename": "User"
+      },
+      "state": "APPROVED",
+      "submittedAt": "2026-12-14T01:48:00Z",
+      "commit": {
+       "oid": "cccccccccccccccccccccccccccccccccccccccc"
+      }
+     }
+    ]
+   },
+   "reviewThreads": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "comments": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "commits": {
+    "nodes": [
+     {
+      "commit": {
+       "oid": "00000000000000000000000000000000000000c9",
+       "committedDate": "2026-12-13T09:00:00Z",
+       "statusCheckRollup": {
+        "state": "SUCCESS"
+       }
+      }
+     }
+    ]
+   },
+   "timelineItems": {
+    "nodes": []
+   }
+  },
+  "PR_acme_api_202": {
+   "id": "PR_acme_api_202",
+   "number": 202,
+   "title": "キャッシュを足す",
+   "url": "https://github.com/acme/api/pull/202",
+   "isDraft": false,
+   "createdAt": "2026-12-08T09:00:00Z",
+   "updatedAt": "2026-12-13T23:24:00Z",
+   "bodyText": "",
+   "repository": {
+    "nameWithOwner": "acme/api"
+   },
+   "author": {
+    "login": "mika",
+    "__typename": "User"
+   },
+   "baseRefName": "main",
+   "headRefName": "feature/202",
+   "additions": 30,
+   "deletions": 10,
+   "changedFiles": 2,
+   "reviewDecision": "CHANGES_REQUESTED",
+   "mergeable": "MERGEABLE",
+   "mergeStateStatus": "CLEAN",
+   "viewerSubscription": "SUBSCRIBED",
+   "labels": {
+    "nodes": []
+   },
+   "reviewRequests": {
+    "nodes": []
+   },
+   "reviews": {
+    "nodes": [
+     {
+      "author": {
+       "login": "bob",
+       "__typename": "User"
+      },
+      "state": "CHANGES_REQUESTED",
+      "submittedAt": "2026-12-13T21:00:00Z",
+      "commit": {
+       "oid": "cccccccccccccccccccccccccccccccccccccccc"
+      }
+     },
+     {
+      "author": {
+       "login": "copilot-pull-request-reviewer",
+       "__typename": "Bot"
+      },
+      "state": "COMMENTED",
+      "submittedAt": "2026-12-12T09:00:00Z",
+      "commit": {
+       "oid": "cccccccccccccccccccccccccccccccccccccccc"
+      }
+     }
+    ]
+   },
+   "reviewThreads": {
+    "totalCount": 2,
+    "nodes": [
+     {
+      "isResolved": false,
+      "isOutdated": true,
+      "path": "cache/ttl.go",
+      "comments": {
+       "nodes": [
+        {
+         "author": {
+          "login": "bob",
+          "__typename": "User"
+         },
+         "createdAt": "2026-12-13T21:00:00Z",
+         "body": "TTL の根拠は？\n\n本番の値を教えてください",
+         "url": "https://github.com/acme/x/pull/1#c8"
+        }
+       ]
+      }
+     },
+     {
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "src/app.go",
+      "comments": {
+       "nodes": [
+        {
+         "author": {
+          "login": "mika",
+          "__typename": "User"
+         },
+         "createdAt": "2026-12-13T09:00:00Z",
+         "body": "了解",
+         "url": "https://github.com/acme/x/pull/1#c9"
+        },
+        {
+         "author": {
+          "login": "coderabbitai",
+          "__typename": "Bot"
+         },
+         "createdAt": "2026-12-13T11:24:00Z",
+         "body": "nit",
+         "url": "https://github.com/acme/x/pull/1#c10"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "comments": {
+    "totalCount": 2,
+    "nodes": [
+     {
+      "author": {
+       "login": "alice",
+       "__typename": "User"
+      },
+      "createdAt": "2026-12-10T09:00:00Z",
+      "body": "古いコメント（push より前）",
+      "url": "https://github.com/acme/x/pull/1#c11"
+     },
+     {
+      "author": {
+       "login": "alice",
+       "__typename": "User"
+      },
+      "createdAt": "2026-12-13T23:24:00Z",
+      "body": "LGTM に近いです",
+      "url": "https://github.com/acme/x/pull/1#c12"
+     }
+    ]
+   },
+   "commits": {
+    "nodes": [
+     {
+      "commit": {
+       "oid": "00000000000000000000000000000000000000ca",
+       "committedDate": "2026-12-11T09:00:00Z",
+       "statusCheckRollup": {
+        "state": "SUCCESS"
+       }
+      }
+     }
+    ]
+   },
+   "timelineItems": {
+    "nodes": []
+   }
+  },
+  "PR_acme_web_40": {
+   "id": "PR_acme_web_40",
+   "number": 40,
+   "title": "WIP: 配色",
+   "url": "https://github.com/acme/web/pull/40",
+   "isDraft": true,
+   "createdAt": "2026-11-14T09:00:00Z",
+   "updatedAt": "2026-11-24T09:00:00Z",
+   "bodyText": "",
+   "repository": {
+    "nameWithOwner": "acme/web"
+   },
+   "author": {
+    "login": "mika",
+    "__typename": "User"
+   },
+   "baseRefName": "main",
+   "headRefName": "feature/40",
+   "additions": 30,
+   "deletions": 10,
+   "changedFiles": 2,
+   "reviewDecision": null,
+   "mergeable": "MERGEABLE",
+   "mergeStateStatus": "CLEAN",
+   "viewerSubscription": "SUBSCRIBED",
+   "labels": {
+    "nodes": []
+   },
+   "reviewRequests": {
+    "nodes": [
+     {
+      "requestedReviewer": {
+       "__typename": "User",
+       "login": "carol"
+      }
+     },
+     {
+      "requestedReviewer": {
+       "__typename": "Team",
+       "slug": "sre",
+       "organization": {
+        "login": "acme"
+       }
+      }
+     },
+     {
+      "requestedReviewer": null
+     }
+    ]
+   },
+   "reviews": {
+    "nodes": []
+   },
+   "reviewThreads": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "comments": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "commits": {
+    "nodes": [
+     {
+      "commit": {
+       "oid": "0000000000000000000000000000000000000028",
+       "committedDate": "2026-11-24T09:00:00Z",
+       "statusCheckRollup": {
+        "state": "PENDING"
+       }
+      }
+     }
+    ]
+   },
+   "timelineItems": {
+    "nodes": []
+   }
+  },
+  "PR_acme_api_203": {
+   "id": "PR_acme_api_203",
+   "number": 203,
+   "title": "メトリクスを足す",
+   "url": "https://github.com/acme/api/pull/203",
+   "isDraft": false,
+   "createdAt": "2026-12-11T09:00:00Z",
+   "updatedAt": "2026-12-11T21:00:00Z",
+   "bodyText": "",
+   "repository": {
+    "nameWithOwner": "acme/api"
+   },
+   "author": {
+    "login": "mika",
+    "__typename": "User"
+   },
+   "baseRefName": "main",
+   "headRefName": "feature/203",
+   "additions": 30,
+   "deletions": 10,
+   "changedFiles": 2,
+   "reviewDecision": null,
+   "mergeable": "UNKNOWN",
+   "mergeStateStatus": "UNKNOWN",
+   "viewerSubscription": "SUBSCRIBED",
+   "labels": {
+    "nodes": []
+   },
+   "reviewRequests": {
+    "nodes": [
+     {
+      "requestedReviewer": {
+       "__typename": "User",
+       "login": "alice"
+      }
+     }
+    ]
+   },
+   "reviews": {
+    "nodes": []
+   },
+   "reviewThreads": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "comments": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "commits": {
+    "nodes": [
+     {
+      "commit": {
+       "oid": "00000000000000000000000000000000000000cb",
+       "committedDate": "2026-12-11T21:00:00Z",
+       "statusCheckRollup": null
+      }
+     }
+    ]
+   },
+   "timelineItems": {
+    "nodes": []
+   }
+  },
+  "PR_acme_web_41": {
+   "id": "PR_acme_web_41",
+   "number": 41,
+   "title": "依存を整理する",
+   "url": "https://github.com/acme/web/pull/41",
+   "isDraft": false,
+   "createdAt": "2026-12-05T09:00:00Z",
+   "updatedAt": "2026-12-09T09:00:00Z",
+   "bodyText": "",
+   "repository": {
+    "nameWithOwner": "acme/web"
+   },
+   "author": {
+    "login": "mika",
+    "__typename": "User"
+   },
+   "baseRefName": "main",
+   "headRefName": "feature/41",
+   "additions": 30,
+   "deletions": 10,
+   "changedFiles": 2,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "mergeable": "CONFLICTING",
+   "mergeStateStatus": "DIRTY",
+   "viewerSubscription": "SUBSCRIBED",
+   "labels": {
+    "nodes": []
+   },
+   "reviewRequests": {
+    "nodes": []
+   },
+   "reviews": {
+    "nodes": []
+   },
+   "reviewThreads": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "comments": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "commits": {
+    "nodes": [
+     {
+      "commit": {
+       "oid": "0000000000000000000000000000000000000029",
+       "committedDate": "2026-12-08T09:00:00Z",
+       "statusCheckRollup": {
+        "state": "SUCCESS"
+       }
+      }
+     }
+    ]
+   },
+   "timelineItems": {
+    "nodes": []
+   }
+  },
+  "PR_acme_docs_12": {
+   "id": "PR_acme_docs_12",
+   "number": 12,
+   "title": "手順書を直す",
+   "url": "https://github.com/acme/docs/pull/12",
+   "isDraft": false,
+   "createdAt": "2026-12-09T09:00:00Z",
+   "updatedAt": "2026-12-14T04:12:00Z",
+   "bodyText": "",
+   "repository": {
+    "nameWithOwner": "acme/docs"
+   },
+   "author": {
+    "login": "jun",
+    "__typename": "User"
+   },
+   "baseRefName": "main",
+   "headRefName": "feature/12",
+   "additions": 30,
+   "deletions": 10,
+   "changedFiles": 2,
+   "reviewDecision": null,
+   "mergeable": "MERGEABLE",
+   "mergeStateStatus": "CLEAN",
+   "viewerSubscription": "SUBSCRIBED",
+   "labels": {
+    "nodes": []
+   },
+   "reviewRequests": {
+    "nodes": []
+   },
+   "reviews": {
+    "nodes": []
+   },
+   "reviewThreads": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "comments": {
+    "totalCount": 2,
+    "nodes": [
+     {
+      "author": {
+       "login": "mika",
+       "__typename": "User"
+      },
+      "createdAt": "2026-12-12T09:00:00Z",
+      "body": "この節は古いです",
+      "url": "https://github.com/acme/x/pull/1#c13"
+     },
+     {
+      "author": {
+       "login": "jun",
+       "__typename": "User"
+      },
+      "createdAt": "2026-12-14T04:12:00Z",
+      "body": "ありがとうございます。@sre の皆さんも確認お願いします",
+      "url": "https://github.com/acme/x/pull/1#c14"
+     }
+    ]
+   },
+   "commits": {
+    "nodes": [
+     {
+      "commit": {
+       "oid": "000000000000000000000000000000000000000c",
+       "committedDate": "2026-12-12T09:00:00Z",
+       "statusCheckRollup": {
+        "state": "SUCCESS"
+       }
+      }
+     }
+    ]
+   },
+   "timelineItems": {
+    "nodes": []
+   }
+  },
+  "PR_acme_docs_13": {
+   "id": "PR_acme_docs_13",
+   "number": 13,
+   "title": "用語をそろえる",
+   "url": "https://github.com/acme/docs/pull/13",
+   "isDraft": false,
+   "createdAt": "2026-12-02T09:00:00Z",
+   "updatedAt": "2026-12-08T09:00:00Z",
+   "bodyText": "",
+   "repository": {
+    "nameWithOwner": "acme/docs"
+   },
+   "author": {
+    "login": "kei",
+    "__typename": "User"
+   },
+   "baseRefName": "main",
+   "headRefName": "feature/13",
+   "additions": 30,
+   "deletions": 10,
+   "changedFiles": 2,
+   "reviewDecision": null,
+   "mergeable": "MERGEABLE",
+   "mergeStateStatus": "CLEAN",
+   "viewerSubscription": "SUBSCRIBED",
+   "labels": {
+    "nodes": []
+   },
+   "reviewRequests": {
+    "nodes": []
+   },
+   "reviews": {
+    "nodes": []
+   },
+   "reviewThreads": {
+    "totalCount": 0,
+    "nodes": []
+   },
+   "comments": {
+    "totalCount": 2,
+    "nodes": [
+     {
+      "author": {
+       "login": "kei",
+       "__typename": "User"
+      },
+      "createdAt": "2026-12-06T09:00:00Z",
+      "body": "どうでしょう",
+      "url": "https://github.com/acme/x/pull/1#c15"
+     },
+     {
+      "author": {
+       "login": "mika",
+       "__typename": "User"
+      },
+      "createdAt": "2026-12-08T09:00:00Z",
+      "body": "よさそうです",
+      "url": "https://github.com/acme/x/pull/1#c16"
+     }
+    ]
+   },
+   "commits": {
+    "nodes": [
+     {
+      "commit": {
+       "oid": "000000000000000000000000000000000000000d",
+       "committedDate": "2026-12-12T09:00:00Z",
+       "statusCheckRollup": {
+        "state": "SUCCESS"
+       }
+      }
+     }
+    ]
+   },
+   "timelineItems": {
+    "nodes": []
+   }
+  }
+ }
+}

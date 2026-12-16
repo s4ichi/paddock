@@ -1,0 +1,20 @@
+# 実行時のデータと token（既定の置き場はリポジトリの外。--data ./data のように手元に置いたとき）
+/data/
+/token
+*.db
+*.db-wal
+*.db-shm
+
+# 手元の設定（既定の置き場は ~/.config/paddock/config.json。--config ./config.json で手元に置いたとき）
+/config.json
+
+# gh-triage の置き場をリポジトリの中に置いたとき（GH_TRIAGE_CACHE=<ここ>/.cache/gh-triage）
+.cache/
+
+# Claude Code の個人設定（マシンごとのパスや許可はこちらに書く）
+.claude/settings.local.json
+
+node_modules/
+__pycache__/
+*.log
+.DS_Store

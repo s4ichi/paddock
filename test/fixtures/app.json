@@ -1,0 +1,4 @@
+{"spaces": [
+  {"id": "s1", "tabs": [{"id": "tb1", "terminals": [{"terminal": "t1", "status": "blocked", "app": "claude", "pane": "p1"}]}]},
+  {"id": "s3", "tabs": [{"id": "tb3", "terminals": [{"terminal": "t3", "status": "idle", "app": "claude", "pane": "p3"}]}]}
+]}

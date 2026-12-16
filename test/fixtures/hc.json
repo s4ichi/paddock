@@ -1,0 +1,8 @@
+{"terminals": [
+  {"address": "t1", "state": "live", "status": "blocked", "agent": "claude", "where": "dotfiles / 1", "cwd": "/src/dotfiles", "turn": 3, "title": "✳ gh-triage を直す", "status_ms": 1800000000000},
+  {"address": "t2", "state": "live", "status": "working", "agent": "claude", "where": "api / review", "cwd": "/src/api-wt", "turn": 1, "title": "PR #1011 をレビュー", "labels": {"paddock.item": "gh-triage|acme/api#1011"}},
+  {"address": "t3", "state": "live", "status": "done", "agent": "claude", "where": "paddock / 2", "cwd": "/src/paddock", "turn": 9, "title": "設計", "status_ms": 1799999000000},
+  {"address": "t4", "state": "live", "status": "idle", "agent": "claude", "where": "notes / 1", "cwd": "/src/notes", "turn": 2, "title": "", "status_ms": 1799999500000},
+  {"address": "t5", "state": "live", "agent": "zsh", "where": "misc / 1", "cwd": "/src/misc"},
+  {"address": "t6", "state": "finished", "status": "done", "agent": "claude", "where": "old / 1"}
+]}
