@@ -128,7 +128,10 @@ export default defineConnector({
       } catch (e) { warnings.push('Could not read the GUI state, showing the hc status: ' + e.message); }
 
       const now = Date.now();
-      const live = ls.terminals.filter((t) => t.state === 'live' && (t.status || app.get(t.address)?.app || !SHELLS.has(t.agent)));
+      const live = ls.terminals.filter((t) => {
+        const a = app.get(t.address);
+        return t.state === 'live' && (a?.status || t.status || !SHELLS.has(a?.app || t.agent));
+      });
       const agents = await Promise.all(live.map(async (t) => {
         const a = app.get(t.address);
         const status = a?.status || t.status || 'unknown';
