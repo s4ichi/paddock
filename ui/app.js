@@ -3,7 +3,23 @@ import { md, esc } from '/md.js';
 const POLL_MS = 2000;
 const HEADERS = { 'x-paddock': '1', 'content-type': 'application/json' };
 const USER_LABEL = { done: 'Done', snoozed: 'Snoozed', muted: 'Muted' };
-const HELP = '↑↓ select · Enter open · f details · d done · s snooze · C-m mute · u restore · C-z undo · p pin · e note · a actions · n new · H hidden';
+const KEYS = [
+  ['↑↓ j k C-n C-p', 'Select a row'],
+  ['Enter', 'Open the URL, or run the first action'],
+  ['o', 'Open the URL'],
+  ['f l', 'Open or close the details'],
+  ['d', 'Done'],
+  ['s S', 'Snooze for 3 hours / until 9:00 tomorrow'],
+  ['C-m', 'Mute for good'],
+  ['u', 'Restore a hidden row'],
+  ['p', 'Pin or unpin'],
+  ['e', 'Note'],
+  ['C-z', 'Undo the last change'],
+  ['a', 'Actions of this row'],
+  ['n', 'New: actions of a source'],
+  ['H', 'Show or hide hidden items'],
+  ['C-h', 'This help'],
+];
 
 let board = null;
 let skew = 0;
@@ -102,12 +118,11 @@ function render() {
   $('main').innerHTML = h.join('');
 
   const heads = board.groups.flatMap((g) => g.sections).filter((s) => s.headline)
-    .map((s) => `<span class="${s.tone ?? ''}">${s.items.length} ${esc(s.title)}</span>`).join('');
-  const sync = board.sources.map((s) => `<span class="${!s.ok ? 'bad' : s.stale ? 'warn' : 'dim'}">${esc(s.id)} ${esc(clock(s.last_sync_at))}</span>`).join('');
-  $('head').innerHTML = '<b>Paddock</b>' + heads
-    + (showAll ? '<span class="warn">Showing hidden</span>' : '')
+    .map((s) => `<span class="count ${s.tone ?? ''}"><b>${s.items.length}</b>${esc(s.title)}</span>`).join('');
+  $('head').innerHTML = '<b class="brand">Paddock</b>' + heads + '<span class="spacer"></span>'
     + (notice ? `<span class="${notice.bad ? 'bad' : 'ok'}">${esc(notice.text)}</span>` : '')
-    + '<span class="spacer"></span>' + sync + `<span class="dim">${HELP}</span>`;
+    + (showAll ? '<span class="warn">Showing hidden</span>' : '')
+    + '<span class="dim"><kbd>C-h</kbd> help</span>';
 
   for (const i of items()) if (open.has(i.id) && i.details.length && details.get(i.id)?.at !== i.updated_at) loadDetails(i);
 }
@@ -255,8 +270,16 @@ function showConfirm(preview, yes) {
     + '<div class="hint">Enter to run · Esc to cancel</div></div>';
   $('overlay').hidden = false;
 }
+function showHelp() {
+  overlay = { kind: 'help' };
+  $('overlay').innerHTML = '<div class="box"><h3>Keys</h3><dl class="keys">'
+    + KEYS.map(([k, what]) => `<dt>${k.split(' ').map((x) => `<kbd>${esc(x)}</kbd>`).join('')}</dt><dd>${esc(what)}</dd>`).join('')
+    + '</dl><div class="hint">Esc to close</div></div>';
+  $('overlay').hidden = false;
+}
 function overlayKey(e) {
-  if (e.key === 'Escape') { e.preventDefault(); return close(); }
+  if (e.key === 'Escape' || (overlay.kind === 'help' && e.ctrlKey && e.key === 'h')) { e.preventDefault(); return close(); }
+  if (overlay.kind === 'help') return;
   if (overlay.kind === 'confirm') { if (e.key === 'Enter') { e.preventDefault(); overlay.yes(); } return; }
   if (overlay.kind === 'form') {
     if (e.key === 'Enter' && (e.target.tagName !== 'TEXTAREA' || e.ctrlKey)) { e.preventDefault(); overlay.submit(); }
@@ -278,6 +301,7 @@ document.addEventListener('keydown', (e) => {
       n: () => move(1), p: () => move(-1),
       z: () => !e.shiftKey && undo(),
       m: () => cur && setUser(cur, { status: 'muted' }, 'Muted'),
+      h: showHelp,
     };
     if (ctrl[e.key]) { e.preventDefault(); ctrl[e.key](); }
     return;

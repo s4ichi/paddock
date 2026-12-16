@@ -33,10 +33,9 @@ Other commands:
 make dev      # restart when the code changes
 make test     # run the tests
 make screenshot  # draw the page from test/fixtures into screenshots/, one PNG per scene (needs Chrome)
-make agent    # macOS: keep it running under launchd
 ```
 
-Every setting and option is in [docs/configuration.md](docs/configuration.md).
+Every setting and option is in [docs/configuration.md](docs/configuration.md). Press `C-h` on the page to see the keys. Items marked done or snoozed come back to the list when their content changes. Muted items stay hidden.
 
 ## Connectors
 
@@ -48,22 +47,6 @@ Every setting and option is in [docs/configuration.md](docs/configuration.md).
 | `demo` | A sample that uses every field |
 
 Connectors run inside the Paddock process and are the only way items get in. To write one, read [docs/connector.md](docs/connector.md); the `paddock-connector` skill in `.claude/skills/` walks Claude Code through it.
-
-## Keys
-
-| Key | What it does |
-|---|---|
-| ↑↓ / j k / C-n C-p | Select a row |
-| Enter | Open the URL. On a row without a URL (an agent), run its first action. `o` always opens the URL |
-| f / l / click | Open or close the details |
-| d / s / S | Done / hide for 3 hours / hide until 9:00 tomorrow |
-| C-m | Mute: hide for good, even when the content changes |
-| u / p / e | Restore a hidden row / pin / note |
-| C-z | Undo the last done, snooze, mute, restore, pin or note, one step per press. The history belongs to the page and is gone on reload |
-| a / n | Actions of this row / actions of the whole source (a new session, for example) |
-| H | Also show hidden items, dimmed. `u` on a selected one brings it back |
-
-Items marked done or snoozed come back to the list when their content changes. Muted items stay hidden.
 
 ## Security
 

@@ -67,7 +67,16 @@ test('画面: 描く・選ぶ・詳細を開く・済みにする・隠したも
   assert.match(main(), /<span class="ok">CI ok<\/span>/);
   assert.match(main(), /Pull requests hidden: bot_author 1/);
   assert.ok(!main().includes('bot の依頼'));
-  assert.match(head(), /<span class="warn">2 レビュー依頼<\/span>/);
+  assert.match(head(), /<span class="count warn"><b>2<\/b>レビュー依頼<\/span>/);
+  assert.ok(!/src|\d+:\d+|select/.test(head()), 'ヘッダーには同期の時刻もキーの一覧も出さない');
+
+  key('h', { ctrlKey: true });
+  assert.equal(el('overlay').hidden, false);
+  assert.match(over(), /<dt><kbd>C-m<\/kbd><\/dt><dd>Mute for good<\/dd>/);
+  key('j');
+  assert.ok(!/class="row sel/.test(main()), 'ヘルプを開いている間は行を動かさない');
+  key('h', { ctrlKey: true });
+  assert.equal(el('overlay').hidden, true);
 
   key('j');
   assert.match(main(), /<div class="row sel" data-id="\d+"><span class="dot bad">/);

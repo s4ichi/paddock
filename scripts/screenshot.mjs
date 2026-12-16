@@ -20,6 +20,7 @@ const SCENES = [
   { name: 'board', steps: [], ready: ROWS_DRAWN },
   { name: 'details', steps: [{ click: ROW_WITH_PRE_REVIEW }, { click: ROW_WITH_ACTION }], ready: detailsLoaded(2) },
   { name: 'action', steps: [{ click: ROW_WITH_ACTION }, { key: 'a' }], ready: DIALOG_OPEN, viewportOnly: true },
+  { name: 'help', steps: [{ key: 'h', ctrl: true }], ready: "document.querySelector('#overlay:not([hidden]) .keys')", viewportOnly: true },
 ];
 const CHROME_NAMES = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'Google Chrome'];
 const CHROME_PATH = [process.env.PATH, '/Applications/Google Chrome.app/Contents/MacOS'].filter(Boolean).join(path.delimiter);
@@ -114,7 +115,7 @@ async function capture(session, url, { name: scene, steps, ready, viewportOnly =
   await until(scene, `${url} の読み込み`, () => loads > loaded);
   for (const s of steps) {
     if (s.key) {
-      for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: s.key, text: type === 'keyDown' ? s.key : undefined }, session);
+      for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: s.key, modifiers: s.ctrl ? 2 : 0, text: type === 'keyDown' && !s.ctrl ? s.key : undefined }, session);
       continue;
     }
     await until(scene, `行 ${s.click}`, () => evaluate(`(() => {
