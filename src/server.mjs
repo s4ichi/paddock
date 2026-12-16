@@ -27,8 +27,8 @@ export async function createPaddock(config, { log = console.error, connectors = 
       const purged = store.purge(Date.now());
       if (purged.items) store.bump();
       const file = store.backup(config.backupDir, Date.now());
-      if (file) log(`[paddock] バックアップ: ${file}`);
-    } catch (e) { log(`[paddock] 掃除・バックアップに失敗: ${e.message}`); }
+      if (file) log(`[paddock] backup: ${file}`);
+    } catch (e) { log(`[paddock] cleanup or backup failed: ${e.message}`); }
   }
   housekeeping();
 

@@ -12,8 +12,8 @@ export function loadConfig({ config: configFile, port, data, host, env = process
   let raw = {};
   if (existsSync(file)) {
     try { raw = JSON.parse(readFileSync(file, 'utf8')); }
-    catch (e) { throw new Error(`設定ファイル ${file} が JSON として読めない: ${e.message}`); }
-  } else if (configFile) throw new Error(`設定ファイル ${file} が無い`);
+    catch (e) { throw new Error(`Config file ${file} is not valid JSON: ${e.message}`); }
+  } else if (configFile) throw new Error(`Config file ${file} not found`);
   const dataDir = path.resolve(data || raw.dataDir || defaultDataDir(env));
   return {
     file: existsSync(file) ? file : null,

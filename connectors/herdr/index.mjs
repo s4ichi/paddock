@@ -17,7 +17,7 @@ import { defineConnector } from '../../sdk/index.mjs';
 
 const run = promisify(execFile);
 const SHELLS = new Set(['zsh', 'bash', 'fish', 'sh', 'nu']);
-const GROUP = 'Agents（herdr）';
+const GROUP = 'Agents (herdr)';
 const SECTIONS = [
   { id: 'blocked', title: 'needs you', tone: 'bad', headline: true },
   { id: 'done', title: 'done · unseen', tone: 'ok', headline: true },
@@ -37,11 +37,11 @@ async function runJson(cmd, args) {
     return JSON.parse((await run(cmd, args, { timeout: 5000, maxBuffer: 32 << 20 })).stdout);
   } catch (e) {
     const name = [cmd, ...args].join(' ');
-    if (e.code === 'ENOENT') throw new Error(cmd + ' コマンドが見つからない');
-    if (e.killed) throw new Error(`${name} が応答しない（${e.signal ?? 'timeout'}、5 秒で打ち切り）`);
-    if (e instanceof SyntaxError) throw new Error(name + ' の出力が JSON でない: ' + e.message);
+    if (e.code === 'ENOENT') throw new Error(cmd + ' command not found');
+    if (e.killed) throw new Error(`${name} did not respond (${e.signal ?? 'timeout'}, stopped after 5 seconds)`);
+    if (e instanceof SyntaxError) throw new Error(name + ' output is not JSON: ' + e.message);
     const detail = String(e.stderr || e.stdout || '').trim().split('\n').slice(-3).join(' / ');
-    throw new Error(`${name} が失敗（exit ${e.code}）` + (detail ? ': ' + detail : ''));
+    throw new Error(`${name} failed (exit ${e.code})` + (detail ? ': ' + detail : ''));
   }
 }
 
@@ -50,10 +50,10 @@ async function runJson(cmd, args) {
  * 起こせるのはテンプレート名だけ（任意のシェル行は受けない）、引数はシェルを通さず 1 つずつ渡す。
  */
 export function launchArgs({ template, task, cwd, on, name } = {}, cfg = {}, item = null) {
-  if (!TEMPLATE.test(template ?? '')) throw new Error('テンプレート名が不正: ' + template);
+  if (!TEMPLATE.test(template ?? '')) throw new Error('Invalid template name: ' + template);
   const allowed = cfg.launch?.templates;
-  if (Array.isArray(allowed) && !allowed.includes(template)) throw new Error(`テンプレート ${template} は設定（connectors.herdr.launch.templates）で許されていない`);
-  if (typeof task !== 'string' || !task.trim()) throw new Error('prompt（task）が空');
+  if (Array.isArray(allowed) && !allowed.includes(template)) throw new Error(`Template ${template} is not allowed by the config (connectors.herdr.launch.templates)`);
+  if (typeof task !== 'string' || !task.trim()) throw new Error('The prompt (task) is empty');
   const args = ['run', '--bg'];
   if (cwd) args.push('--cwd', String(cwd));
   if (on) args.push('--on', String(on));
@@ -77,10 +77,10 @@ export default defineConnector({
     await ctx.paddock.describe({
       pos: 100,
       actions: [{
-        id: 'launch', label: '新しいセッション', type: 'herdr.launch',
+        id: 'launch', label: 'New session', type: 'herdr.launch',
         fields: [
-          { name: 'template', label: 'テンプレート（hc templates の名前）', required: true, value: cfg.launch?.template },
-          { name: 'cwd', label: '作業ディレクトリ', value: cfg.launch?.cwd },
+          { name: 'template', label: 'Template (a name from hc templates)', required: true, value: cfg.launch?.template },
+          { name: 'cwd', label: 'Working directory', value: cfg.launch?.cwd },
           { name: 'task', label: 'prompt', multiline: true, required: true },
         ],
       }],
@@ -119,13 +119,13 @@ export default defineConnector({
       // Herdr GUI のターミナルは herdr-core（hc）が動かしている。`hc ls --json` が一覧の元で、
       // GUI 側の `herdr-app ls` が取れればその status を優先する（GUI は見た後の done を idle に戻して返す）
       const ls = cfg.hcSnapshot ? await readJson(cfg.hcSnapshot) : await runJson('hc', ['ls', '--json']);
-      if (!Array.isArray(ls.terminals)) throw new Error('hc ls --json に terminals が無い（キー: ' + Object.keys(ls).join(', ') + '）');
+      if (!Array.isArray(ls.terminals)) throw new Error('hc ls --json has no terminals (keys: ' + Object.keys(ls).join(', ') + ')');
       const app = new Map();
       const warnings = [];
       try {
         const tree = cfg.appSnapshot ? await readJson(cfg.appSnapshot) : await runJson('herdr-app', ['ls']);
         for (const sp of tree.spaces ?? []) for (const tb of sp.tabs ?? []) for (const t of tb.terminals ?? []) app.set(t.terminal, t);
-      } catch (e) { warnings.push('GUI の状態が取れないので hc の status を表示: ' + e.message); }
+      } catch (e) { warnings.push('Could not read the GUI state, showing the hc status: ' + e.message); }
 
       const now = Date.now();
       const live = ls.terminals.filter((t) => t.state === 'live' && (t.status || app.get(t.address)?.app || !SHELLS.has(t.agent)));
@@ -139,16 +139,16 @@ export default defineConnector({
         const [space, ...tabParts] = String(t.where ?? '').split(' / ');
         const tab = tabParts.join(' / ');
         const [branch, info] = await Promise.all([gitBranch(t.cwd), title(t, seq)]);
-        if (info.keys) warnings.push('hc get にタイトルが見つからない（キー: ' + info.keys + '）');
+        if (info.keys) warnings.push('hc get has no title (keys: ' + info.keys + ')');
         // タブ名と作業ディレクトリ名。名前を付けていないタブ（自動の番号）と、space 名と同じディレクトリ名は出さない
         const place = [!/^\d+$/.test(tab) && tab, t.cwd && path.basename(t.cwd) !== space && path.basename(t.cwd)].filter(Boolean).join(' · ');
         const agent = a?.app || t.agent || '';
         const since = info.status_ms ?? seen.get(t.address).at;
         const [linkSource, ...linkKey] = String(t.labels?.[LINK_LABEL] ?? '').split('|');
         const facts = [
-          ['タイトル', info.title], ['space / tab', [space, tab].filter(Boolean).join(' / ')], ['作業ディレクトリ', t.cwd], ['ブランチ', branch],
-          ['agent', agent], ['状態', status + (a?.status && t.status && a.status !== t.status ? `（GUI: ${a.status} / hc: ${t.status}）` : '')],
-          ['turn', t.turn], ['ターミナル / ペイン', [t.address, a?.pane].filter(Boolean).join(' / ')],
+          ['Title', info.title], ['space / tab', [space, tab].filter(Boolean).join(' / ')], ['Working directory', t.cwd], ['Branch', branch],
+          ['agent', agent], ['Status', status + (a?.status && t.status && a.status !== t.status ? ` (GUI: ${a.status} / hc: ${t.status})` : '')],
+          ['turn', t.turn], ['Terminal / pane', [t.address, a?.pane].filter(Boolean).join(' / ')],
         ].filter(([, v]) => v != null && v !== '');
         return {
           key: t.address,
@@ -160,7 +160,7 @@ export default defineConnector({
           badges: [agent, t.address].filter(Boolean),
           at: since ?? undefined,
           details: [{ name: 'info', md: facts.map(([k, v]) => `- **${k}** ${v}`).join('\n') }],
-          actions: [{ id: 'focus', label: 'Herdr で開く', type: 'herdr.focus', params: { terminal: t.address } }],
+          actions: [{ id: 'focus', label: 'Open in Herdr', type: 'herdr.focus', params: { terminal: t.address } }],
           links: linkSource && linkKey.length ? [{ rel: 'works-on', source: linkSource, key: linkKey.join('|') }] : [],
           data: { seq, cwd: t.cwd ?? null, branch: branch ?? null, turn: t.turn ?? null, tab, pane: a?.pane ?? null },
         };
@@ -179,14 +179,14 @@ export default defineConnector({
 
   commands: {
     async focus({ terminal }) {
-      if (!/^t[0-9a-z]+$/.test(terminal ?? '')) throw new Error('ターミナルの指定が不正: ' + terminal);
+      if (!/^t[0-9a-z]+$/.test(terminal ?? '')) throw new Error('Invalid terminal: ' + terminal);
       const tree = await runJson('herdr-app', ['ls']);
       let hit;
       for (const sp of tree.spaces ?? []) for (const tb of sp.tabs ?? []) for (const t of tb.terminals ?? [])
         if (t.terminal === terminal) hit = { space: sp.id, tab: tb.id, pane: t.pane };
-      if (!hit) throw new Error(terminal + ' は Herdr のタブに無い（閉じられたか、GUI の外で動いている）');
+      if (!hit) throw new Error(terminal + ' is not in a Herdr tab (it was closed or runs outside the GUI)');
       for (const [cmd, flag, id] of [['space.select', '--id', hit.space], ['tab.select', '--id', hit.tab], ['pane.focus', '--pane', hit.pane]]) {
-        if (id) await runJson('herdr-app', ['do', cmd, flag, String(id)]).catch((e) => { if (!e.message.includes('JSON でない')) throw e; });
+        if (id) await runJson('herdr-app', ['do', cmd, flag, String(id)]).catch((e) => { if (!e.message.includes('is not JSON')) throw e; });
       }
       if (process.platform === 'darwin') await run('open', ['-a', 'Herdr']).catch(() => {});
       return hit;
@@ -202,8 +202,8 @@ export default defineConnector({
           const { stdout } = await run('hc', args, { timeout: 110_000, maxBuffer: 1 << 20 });
           return { started: stdout.trim().split('\n').slice(-3).join(' / ') };
         } catch (e) {
-          if (e.code === 'ENOENT') throw new Error('hc コマンドが見つからない');
-          throw new Error('hc run が失敗: ' + String(e.stderr || e.message).trim().split('\n').slice(-3).join(' / '));
+          if (e.code === 'ENOENT') throw new Error('hc command not found');
+          throw new Error('hc run failed: ' + String(e.stderr || e.message).trim().split('\n').slice(-3).join(' / '));
         }
       },
     },

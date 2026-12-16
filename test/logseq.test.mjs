@@ -25,8 +25,8 @@ test('logseq: marker の付いたブロックが節ごとに並ぶ（隠すも�
 
   const g = b.groups.find((x) => x.title === 'Logseq');
   assert.deepEqual(g.sections.map((s) => [s.id, s.title, s.items.map((i) => [i.name, i.title])]), [
-    ['doing', '進行中', [['2026-12-14', '定期チェック'], ['2026-12-10', 'Paddock の Logseq connector を書く']]],
-    ['todo', 'やること', [
+    ['doing', 'Doing', [['2026-12-14', '定期チェック'], ['2026-12-10', 'Paddock の Logseq connector を書く']]],
+    ['todo', 'To do', [
       ['2026-12-10', 'api の Timeout 修正をレビューする'],
       ['2026-12-14', '経費精算'],
       ['area/infra', 'terraform の lock を更新する #infra'],
@@ -34,7 +34,7 @@ test('logseq: marker の付いたブロックが節ごとに並ぶ（隠すも�
       ['Project Alpha', '設計書を書く'],
       ['Templates', 'テンプレートの外の TODO'],
     ]],
-    ['waiting', '待ち', [['2026-12-10', 'alice さんの返事待ち（infra の role）']]],
+    ['waiting', 'Waiting', [['2026-12-10', 'alice さんの返事待ち（infra の role）']]],
   ], 'DONE / CANCELED、コードブロックの中、テンプレート、logseq/bak の中は出さない');
 
   const src = b.sources.find((s) => s.id === 'logseq');
@@ -43,7 +43,7 @@ test('logseq: marker の付いたブロックが節ごとに並ぶ（隠すも�
   const review = g.sections[1].items[0];
   assert.deepEqual(
     [review.state, review.tone, review.tags, review.badges, review.summary, review.at, review.url],
-    ['TODO', 'bad', [{ text: '期限切れ', tone: 'bad' }], [{ text: '#A' }, { text: '期限 12-12' }], '朝会', local(2026, 12, 10), 'logseq://graph/my-notes?page=Dec%2010th%2C%202026'],
+    ['TODO', 'bad', [{ text: 'Overdue', tone: 'bad' }], [{ text: '#A' }, { text: 'due 12-12' }], '朝会', local(2026, 12, 10), 'logseq://graph/my-notes?page=Dec%2010th%2C%202026'],
   );
   const [doing] = g.sections[0].items.filter((i) => i.name === '2026-12-10');
   assert.equal(doing.at, local(2026, 12, 10, 14, 5), 'DOING は LOGBOOK の開いている CLOCK から');
@@ -53,7 +53,7 @@ test('logseq: marker の付いたブロックが節ごとに並ぶ（隠すも�
   const detail = (await p.ui('GET', `/api/v1/items/${doing.id}`)).json.details;
   assert.deepEqual(detail.map((d) => d.name), ['block', 'info']);
   assert.equal(detail[0].md, '- DOING Paddock の Logseq connector を書く\n  - 節は DOING / TODO / WAITING', 'LOGBOOK は詳細に出さない');
-  assert.match(detail[1].md, /\*\*ファイル\*\* journals\/2026_12_10\.md:5/);
+  assert.match(detail[1].md, /\*\*File\*\* journals\/2026_12_10\.md:5/);
 });
 
 test('logseq: 情報源から消えたブロックは行も消え、marker を変えても同じ key のまま節が移る', async (t) => {
@@ -75,12 +75,12 @@ test('logseq: 情報源から消えたブロックは行も消え、marker を�
 test('logseq: path が無い・間違っているときは、直し方が画面に出る', async (t) => {
   const p = await startPaddock(t, { connectors: { logseq: {} } });
   const s = await until(async () => (await p.board()).sources.find((x) => x.id === 'logseq' && x.error));
-  assert.match(s.error, /connectors\.logseq\.path に Logseq のグラフのフォルダ/);
+  assert.match(s.error, /Set connectors\.logseq\.path to your Logseq graph folder/);
 
   const q = await startPaddock(t, { connectors: { logseq: { path: path.join(os.tmpdir(), 'no-such-logseq-graph') } } });
   const s2 = await until(async () => (await q.board()).sources.find((x) => x.id === 'logseq' && x.error));
-  assert.match(s2.error, /フォルダが読めない.*ENOENT/);
-  assert.throws(() => graphDir({ path: 'notes' }), /絶対パス/);
+  assert.match(s2.error, /Cannot read the connectors\.logseq\.path folder.*ENOENT/);
+  assert.throws(() => graphDir({ path: 'notes' }), /must be an absolute path/);
 });
 
 test('logseq: ブロックの読み方（空白の字下げ・プロパティ・コードブロック・見出し）と、今日・明日以降の判定', () => {
@@ -106,10 +106,10 @@ test('logseq: ブロックの読み方（空白の字下げ・プロパティ・
 
   const items = toItems(blocks, { now: local(2026, 12, 14, 9), graph: null });
   assert.deepEqual(items.map((i) => [i.title, i.tags, i.hidden, i.url]), [
-    ['空白で字下げした子', ['今日'], undefined, undefined],
+    ['空白で字下げした子', ['Today'], undefined, undefined],
     ['見出しの TODO', [], undefined, undefined],
-    ['（本文なし）', [], undefined, undefined],
+    ['(no text)', [], undefined, undefined],
   ]);
   assert.equal(toItems(blocks, { now: local(2026, 12, 13, 9) })[0].hidden, 'scheduled_later', '前の日に見ると、明日以降の予定');
-  assert.deepEqual(toItems(blocks, { markers: { todo: ['LATER'] } }).map((i) => i.title), ['（本文なし）'], 'markers で出す marker を選べる');
+  assert.deepEqual(toItems(blocks, { markers: { todo: ['LATER'] } }).map((i) => i.title), ['(no text)'], 'markers で出す marker を選べる');
 });

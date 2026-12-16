@@ -32,10 +32,10 @@ export async function startConnectors({ config, ingest, commands, log = console.
       const r = await startConnector(def, { paddock, config: own, log });
       for (const [cmd, c] of Object.entries(commandsOf(def))) commands.register(`${def.source}.${cmd}`, (params, meta) => c.run(params, r.ctx, meta), { confirm: c.confirm, timeoutMs: c.timeoutSec ? c.timeoutSec * 1000 : undefined });
       running.push(r);
-      log(`[paddock] connector ${name}（source: ${def.source}）を起動した`);
+      log(`[paddock] started connector ${name} (source: ${def.source})`);
     } catch (e) {
-      log(`[paddock] connector ${name} を起動できない（${file}）: ${e?.message ?? e}`);
-      try { ingest.status(def?.source ?? name, { ok: false, error: '起動できない: ' + (e?.message ?? e) }); } catch {}
+      log(`[paddock] cannot start connector ${name} (${file}): ${e?.message ?? e}`);
+      try { ingest.status(def?.source ?? name, { ok: false, error: 'Cannot start: ' + (e?.message ?? e) }); } catch {}
     }
   }
   return { running, stop() { for (const r of running) r.stop(); } };

@@ -4,7 +4,7 @@ import { NotFound } from './ingest.mjs';
 const TIMEOUT_MS = 30_000;
 
 export class NeedsConfirm extends Error {
-  constructor(preview) { super('実行前の確認が要る'); this.name = 'NeedsConfirm'; this.preview = preview; }
+  constructor(preview) { super('Needs confirmation before running'); this.name = 'NeedsConfirm'; this.preview = preview; }
 }
 
 const itemRef = (i) => (i ? { id: i.id, source: i.source, key: i.key, title: i.body.title, url: i.body.url ?? null } : null);
@@ -17,8 +17,8 @@ export function createCommands(store, { now = Date.now } = {}) {
     const errs = [];
     for (const f of action.fields ?? []) {
       const v = values[f.name] ?? f.value ?? '';
-      if (typeof v !== 'string') errs.push(`${f.name}: 文字列で送る`);
-      else if (f.required && !v.trim()) errs.push(`${f.label}: 入力が要る`);
+      if (typeof v !== 'string') errs.push(`${f.name}: must be a string`);
+      else if (f.required && !v.trim()) errs.push(`${f.label}: required`);
       else if (v !== '') params[f.name] = v;
     }
     if (errs.length) throw new ValidationError(errs);
@@ -32,7 +32,7 @@ export function createCommands(store, { now = Date.now } = {}) {
     const t = now();
     if (!handler) {
       const id = store.createCommand({ executor, type: action.type, params, item_id: item?.id, status: 'running' }, t);
-      store.finishCommand(id, { ok: false, error: `${action.type} を実行する connector（${executor}）が、この Paddock で動いていない（設定の connectors に ${executor} があるか、起動に失敗していないかを見る）` }, t);
+      store.finishCommand(id, { ok: false, error: `The connector that runs ${action.type} (${executor}) is not running in this Paddock (check that connectors in the config lists ${executor} and that it started)` }, t);
       return store.command(id);
     }
     if ((action.confirm || handler.confirm) && !confirmed) throw new NeedsConfirm({ label: action.label, type: action.type, params });
@@ -42,7 +42,7 @@ export function createCommands(store, { now = Date.now } = {}) {
     try {
       const result = await Promise.race([
         handler.run(params, { item }),
-        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${limit / 1000} 秒で終わらなかった`)), limit); }),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`did not finish in ${limit / 1000} seconds`)), limit); }),
       ]);
       store.finishCommand(id, { ok: true, result: result ?? null }, now());
     } catch (e) {
@@ -59,12 +59,12 @@ export function createCommands(store, { now = Date.now } = {}) {
       const item = store.itemById(itemId);
       if (!item || item.gone_at != null) throw new NotFound(`item ${itemId}`);
       const action = (item.body.actions ?? []).find((a) => a.id === actionId);
-      if (!action) throw new NotFound(`item ${itemId} の action ${actionId}`);
+      if (!action) throw new NotFound(`action ${actionId} on item ${itemId}`);
       return run(action, { ...opts, item: itemRef(item) });
     },
     runSourceAction(source, actionId, opts = {}) {
       const action = (store.source(source)?.actions ?? []).find((a) => a.id === actionId);
-      if (!action) throw new NotFound(`${source} の action ${actionId}`);
+      if (!action) throw new NotFound(`action ${actionId} in ${source}`);
       return run(action, opts);
     },
   };

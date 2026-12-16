@@ -20,7 +20,7 @@ test('launchd: plist は serve を絶対パスで起こし、PATH と記号を�
 test('launchd: 引数の組み立てと、PATH からの探し方', () => {
   assert.deepEqual(serveArgs({}), []);
   assert.deepEqual(serveArgs({ port: '7502', config: 'c.json' }), ['--port', '7502', '--config', path.resolve('c.json')]);
-  assert.throws(() => serveArgs({ port: '75x' }), /--port は数字/);
+  assert.throws(() => serveArgs({ port: '75x' }), /--port must be a number/);
   assert.equal(which('node', path.dirname(process.execPath)), path.join(path.dirname(process.execPath), 'node'));
   assert.equal(which('no-such-command-here', path.dirname(process.execPath)), null);
 });
@@ -35,7 +35,7 @@ test('launchd: print は何も変えずに内容を出す。macOS でなけれ�
     for (const cmd of ['install', 'uninstall']) {
       const r = await run([cmd]);
       assert.equal(r.code, 1);
-      assert.match(r.stderr, /launchd は macOS のもの/);
+      assert.match(r.stderr, /launchd is macOS only/);
     }
   }
 });

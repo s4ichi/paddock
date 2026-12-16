@@ -14,7 +14,7 @@ import { startPaddock, sections, until } from './helpers.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const item = (key, extra = {}) => ({ key, section: 'a', title: key, ...extra });
-const CLOSED = /^外から item を書く口は閉じた/;
+const CLOSED = /^Writing items from outside is closed/;
 
 test('HTTP の相手は画面だけ: 別の Host・独自ヘッダーの無い POST は受けない。画面は読める・ユーザーの状態を変えられる', async (t) => {
   const p = await startPaddock(t);
@@ -95,7 +95,7 @@ test('外から書く口は無い: socket で待ち受けない・token を作�
   });
   for (const args of [['push', 'src', file], ['ping'], ['token'], ['connector', 'run', path.join(ROOT, 'connectors/demo/index.mjs'), '--once']]) {
     const r = await cli(...args);
-    assert.deepEqual([r.code, r.stdout, r.stderr.startsWith(`paddock: ${args[0]} は無くなった（外から item を書く口は閉じた`)], [2, '', true], args.join(' '));
+    assert.deepEqual([r.code, r.stdout, r.stderr.startsWith(`paddock: ${args[0]} was removed (writing items from outside is closed`)], [2, '', true], args.join(' '));
   }
   const withSocket = await cli('serve', '--port', '0', '--socket', sock);
   assert.deepEqual([withSocket.code, withSocket.stderr.startsWith("Unknown option '--socket'"), withSocket.stderr.trim().split('\n').length, existsSync(sock)], [1, true, 1, false], '--socket は受け取らない（起動しない。理由を 1 行で言う）');
@@ -202,7 +202,7 @@ test('操作: 実行する connector がこの Paddock で動いていなけれ�
   const [x] = await p.rows();
   const r = await p.ui('POST', `/api/v1/items/${x.id}/actions/mark`, {});
   assert.deepEqual([r.status, r.json.status, r.json.finished_at != null], [200, 'failed', true], '外の誰かが取りに来るのを待つ状態（pending）は無い');
-  assert.equal(r.json.error, 'ext.set_marker を実行する connector（ext）が、この Paddock で動いていない（設定の connectors に ext があるか、起動に失敗していないかを見る）');
+  assert.equal(r.json.error, 'The connector that runs ext.set_marker (ext) is not running in this Paddock (check that connectors in the config lists ext and that it started)');
 });
 
 test('開く: 許した行き先だけをブラウザに渡す', async (t) => {
@@ -220,10 +220,10 @@ test('見本の demo: 設定に書けば Paddock の中で動き、操作はそ�
   const p = await startPaddock(t, { connectors: { demo: {} } });
   await until(async () => (await p.rows()).length === 3);
   const b = await p.board();
-  assert.deepEqual(b.groups.map((g) => [g.title, g.sections.map((s) => [s.title, s.items.map((i) => i.key)])]), [['Demo', [['やること', ['review-1011', 'reply-3041']], ['参考', ['agent-1']]]]]);
+  assert.deepEqual(b.groups.map((g) => [g.title, g.sections.map((s) => [s.title, s.items.map((i) => i.key)])]), [['Demo', [['To do', ['review-1011', 'reply-3041']], ['Reference', ['agent-1']]]]]);
   const [x] = await p.rows();
   const done = (await p.ui('POST', `/api/v1/items/${x.id}/actions/echo`, { confirmed: true })).json;
-  assert.deepEqual([done.status, done.result], ['done', { echoed: 'review-1011 から', from: 'review-1011' }]);
+  assert.deepEqual([done.status, done.result], ['done', { echoed: 'from review-1011', from: 'review-1011' }]);
 });
 
 test('connector が失敗すると理由が画面に出て、直ると消える', async (t) => {
@@ -242,5 +242,5 @@ test('connector が起動できないと、その理由が画面に出る（他�
   await until(async () => (await p.rows()).length === 3);
   const s = (await p.board()).sources.find((x) => x.id === 'broken');
   assert.equal(s.ok, false);
-  assert.match(s.error, /起動できない/);
+  assert.match(s.error, /Cannot start/);
 });

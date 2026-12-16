@@ -11,7 +11,7 @@ const BAD_SCHEMES = new Set(['javascript:', 'data:', 'vbscript:', 'file:', 'blob
 
 export class ValidationError extends Error {
   constructor(errors) {
-    super('Paddock に入れられない:\n- ' + errors.join('\n- '));
+    super('Cannot put into Paddock:\n- ' + errors.join('\n- '));
     this.name = 'ValidationError';
     this.errors = errors;
   }
@@ -25,61 +25,61 @@ class Check {
   errors = [];
   fail(where, msg) { this.errors.push(where + ': ' + msg); }
   text(v, where, max, { trim = true } = {}) {
-    if (typeof v !== 'string') return this.fail(where, '文字列で書く');
+    if (typeof v !== 'string') return this.fail(where, 'must be a string');
     const s = trim ? v.trim() : v;
-    if (!s.length) return this.fail(where, '空にできない');
-    if (s.length > max) return this.fail(where, `長すぎる（${s.length} 文字、最大 ${max}）`);
+    if (!s.length) return this.fail(where, 'must not be empty');
+    if (s.length > max) return this.fail(where, `too long (${s.length} characters, max ${max})`);
     return s;
   }
   id(v, where) {
-    if (typeof v !== 'string' || !ID.test(v)) return this.fail(where, '英小文字・数字・_ . - だけの名前（先頭は英数字、64 文字まで）にする');
+    if (typeof v !== 'string' || !ID.test(v)) return this.fail(where, 'must be a name of lowercase letters, digits, _ . - only (starting with a letter or digit, up to 64 characters)');
     return v;
   }
   tone(v, where) {
-    if (!TONES.includes(v)) return this.fail(where, `tone は ${TONES.join(' / ')} のどれか`);
+    if (!TONES.includes(v)) return this.fail(where, `tone must be one of ${TONES.join(' / ')}`);
     return v;
   }
   number(v, where) {
-    if (typeof v !== 'number' || !Number.isFinite(v)) return this.fail(where, '数値で書く');
+    if (typeof v !== 'number' || !Number.isFinite(v)) return this.fail(where, 'must be a number');
     return v;
   }
   bool(v, where) {
-    if (typeof v !== 'boolean') return this.fail(where, 'true / false で書く');
+    if (typeof v !== 'boolean') return this.fail(where, 'must be true or false');
     return v;
   }
   time(v, where) {
     const ms = typeof v === 'number' ? v : typeof v === 'string' ? Date.parse(v) : NaN;
-    if (!Number.isFinite(ms)) return this.fail(where, '時刻は ISO 8601 の文字列か epoch ミリ秒で書く');
+    if (!Number.isFinite(ms)) return this.fail(where, 'time must be an ISO 8601 string or epoch milliseconds');
     return Math.round(ms);
   }
   url(v, where) {
-    if (typeof v !== 'string') return this.fail(where, '文字列で書く');
+    if (typeof v !== 'string') return this.fail(where, 'must be a string');
     let u;
-    try { u = new URL(v); } catch { return this.fail(where, 'URL として読めない'); }
-    if (BAD_SCHEMES.has(u.protocol)) return this.fail(where, `${u.protocol} の URL は使えない`);
+    try { u = new URL(v); } catch { return this.fail(where, 'not a valid URL'); }
+    if (BAD_SCHEMES.has(u.protocol)) return this.fail(where, `${u.protocol} URLs are not allowed`);
     return u.href;
   }
   json(v, where, max) {
     let s;
-    try { s = JSON.stringify(v); } catch { return this.fail(where, 'JSON にできない'); }
-    if (s === undefined) return this.fail(where, 'JSON にできない');
-    if (s.length > max) return this.fail(where, `大きすぎる（${s.length} 文字、最大 ${max}）`);
+    try { s = JSON.stringify(v); } catch { return this.fail(where, 'cannot be converted to JSON'); }
+    if (s === undefined) return this.fail(where, 'cannot be converted to JSON');
+    if (s.length > max) return this.fail(where, `too large (${s.length} characters, max ${max})`);
     return JSON.parse(s);
   }
   list(v, where, max) {
-    if (!Array.isArray(v)) return this.fail(where, '配列で書く');
-    if (v.length > max) return this.fail(where, `多すぎる（${v.length} 個、最大 ${max}）`);
+    if (!Array.isArray(v)) return this.fail(where, 'must be an array');
+    if (v.length > max) return this.fail(where, `too many (${v.length}, max ${max})`);
     return v;
   }
   known(raw, where, names) {
-    for (const k of Object.keys(raw)) if (!names.includes(k)) this.fail(where, `知らないフィールド ${k}（使えるのは ${names.join(', ')}）`);
+    for (const k of Object.keys(raw)) if (!names.includes(k)) this.fail(where, `unknown field ${k} (allowed: ${names.join(', ')})`);
   }
   unique(list, where, pick, label) {
     const seen = new Set();
     for (const x of list) {
       const k = x && pick(x);
       if (k === undefined) continue;
-      if (seen.has(k)) this.fail(where, `${label} ${JSON.stringify(k)} が重複`);
+      if (seen.has(k)) this.fail(where, `duplicate ${label} ${JSON.stringify(k)}`);
       seen.add(k);
     }
   }
@@ -89,7 +89,7 @@ class Check {
     return list.map((x, n) => {
       const w = `${where}[${n}]`;
       if (typeof x === 'string') return { text: this.text(x, w, LIMITS.chip) };
-      if (!isObj(x)) return this.fail(w, '文字列か { text, tone } で書く');
+      if (!isObj(x)) return this.fail(w, 'must be a string or { text, tone }');
       this.known(x, w, ['text', 'tone']);
       const chip = { text: this.text(x.text, w + '.text', LIMITS.chip) };
       if (x.tone != null) chip.tone = this.tone(x.tone, w + '.tone');
@@ -104,7 +104,7 @@ class Check {
     return out;
   }
   detail(x, where, { named = false } = {}) {
-    if (!isObj(x)) return this.fail(where, '{ name, title, md } で書く');
+    if (!isObj(x)) return this.fail(where, 'must be { name, title, md }');
     this.known(x, where, named ? ['name', 'title', 'md'] : ['title', 'md']);
     const d = {};
     if (named) d.name = this.id(x.name, where + '.name');
@@ -117,13 +117,13 @@ class Check {
     if (!list) return;
     const out = list.map((x, n) => {
       const w = `${where}[${n}]`;
-      if (!isObj(x)) return this.fail(w, '{ id, label, type, params } で書く');
+      if (!isObj(x)) return this.fail(w, 'must be { id, label, type, params }');
       this.known(x, w, ['id', 'label', 'type', 'params', 'confirm', 'fields']);
       const a = { id: this.id(x.id, w + '.id'), label: this.text(x.label, w + '.label', LIMITS.chip) };
-      if (!isCommandType(x.type)) this.fail(w + '.type', '「実行する connector の source 名.操作名」の形にする（例: herdr.focus）');
+      if (!isCommandType(x.type)) this.fail(w + '.type', 'must be "source.command", where source is the connector that runs it (for example herdr.focus)');
       a.type = x.type;
       if (x.params != null) {
-        if (!isObj(x.params)) this.fail(w + '.params', 'オブジェクトで書く');
+        if (!isObj(x.params)) this.fail(w + '.params', 'must be an object');
         else a.params = this.json(x.params, w + '.params', 16 * 1024);
       }
       if (x.confirm != null) a.confirm = this.bool(x.confirm, w + '.confirm');
@@ -138,7 +138,7 @@ class Check {
     if (!list) return;
     const out = list.map((x, n) => {
       const w = `${where}[${n}]`;
-      if (!isObj(x)) return this.fail(w, '{ name, label } で書く');
+      if (!isObj(x)) return this.fail(w, 'must be { name, label }');
       this.known(x, w, ['name', 'label', 'value', 'placeholder', 'multiline', 'required']);
       const f = { name: this.id(x.name, w + '.name'), label: this.text(x.label ?? x.name, w + '.label', LIMITS.chip) };
       for (const k of ['value', 'placeholder']) if (x[k] != null && x[k] !== '') f[k] = this.text(String(x[k]), `${w}.${k}`, 4000, { trim: false });
@@ -153,7 +153,7 @@ class Check {
     if (!list) return;
     return list.map((x, n) => {
       const w = `${where}[${n}]`;
-      if (!isObj(x)) return this.fail(w, '{ rel, source, key } で書く');
+      if (!isObj(x)) return this.fail(w, 'must be { rel, source, key }');
       this.known(x, w, ['rel', 'source', 'key']);
       return { rel: this.id(x.rel, w + '.rel'), source: this.id(x.source, w + '.source'), key: this.text(x.key, w + '.key', LIMITS.key) };
     });
@@ -189,15 +189,15 @@ export function orderItem(obj) {
 const EMPTY = (v) => v === undefined || v === null || v === '' || v === false || (Array.isArray(v) && !v.length);
 
 function item(c, raw, where, { partial = false } = {}) {
-  if (!isObj(raw)) return c.fail(where, 'オブジェクトで書く');
+  if (!isObj(raw)) return c.fail(where, 'must be an object');
   c.known(raw, where, partial ? Object.keys(ITEM) : ['key', ...Object.keys(ITEM)]);
   const out = {};
   if (!partial) out.key = c.text(raw.key, where + '.key', LIMITS.key, { trim: false });
   for (const [k, norm] of Object.entries(ITEM)) {
     const v = raw[k], w = `${where}.${k}`;
-    if (partial && k === 'details' && v !== undefined) { c.fail(w, 'patch では書けない。detail() を使う'); continue; }
+    if (partial && k === 'details' && v !== undefined) { c.fail(w, 'cannot be set in a patch, use detail()'); continue; }
     if (EMPTY(v)) {
-      if (REQUIRED.includes(k)) { if (!partial || v !== undefined) c.fail(w, '必須'); }
+      if (REQUIRED.includes(k)) { if (!partial || v !== undefined) c.fail(w, 'required'); }
       else if (partial && v !== undefined) out[k] = null;
       continue;
     }
@@ -207,7 +207,7 @@ function item(c, raw, where, { partial = false } = {}) {
 }
 
 function section(c, raw, where, index) {
-  if (!isObj(raw)) return c.fail(where, '{ id, title } で書く');
+  if (!isObj(raw)) return c.fail(where, 'must be { id, title }');
   c.known(raw, where, ['id', 'title', 'group', 'pos', 'tone', 'headline']);
   const s = { id: c.id(raw.id, where + '.id'), title: c.text(raw.title, where + '.title', 80) };
   if (raw.group != null && raw.group !== '') s.group = c.text(raw.group, where + '.group', 80);
@@ -248,7 +248,7 @@ export function normalizeDetail(raw, where = 'detail') { const c = new Check(); 
 
 export function normalizeSource(raw, where = 'source') {
   const c = new Check();
-  if (!isObj(raw)) { c.fail(where, 'オブジェクトで書く'); return done(c); }
+  if (!isObj(raw)) { c.fail(where, 'must be an object'); return done(c); }
   c.known(raw, where, ['title', 'pos', 'expect_every_sec', 'note', 'actions']);
   const out = {};
   if (raw.title !== undefined) out.title = c.text(raw.title, where + '.title', 80);
@@ -262,7 +262,7 @@ export function normalizeSource(raw, where = 'source') {
 /** snapshot（その source の今の全件）を検査して正規化する。sections を付けたときは item の section がその中にあるかも見る。 */
 export function normalizeSnapshot(raw) {
   const c = new Check();
-  if (!isObj(raw)) { c.fail('snapshot', '{ sections, items } で書く'); return done(c); }
+  if (!isObj(raw)) { c.fail('snapshot', 'must be { sections, items }'); return done(c); }
   c.known(raw, 'snapshot', ['sections', 'items', 'source']);
   const out = {};
   if (raw.sections !== undefined) {
@@ -275,7 +275,7 @@ export function normalizeSnapshot(raw) {
   c.unique(out.items, 'items', (i) => i.key, 'key');
   if (out.sections) {
     const ids = new Set(out.sections.map((s) => s?.id));
-    for (const i of out.items) if (i?.section && !ids.has(i.section)) c.fail(`items ${i.key}`, `section ${i.section} が sections に無い`);
+    for (const i of out.items) if (i?.section && !ids.has(i.section)) c.fail(`items ${i.key}`, `section ${i.section} is not in sections`);
   }
   if (c.errors.length) throw new ValidationError(c.errors);
   if (raw.source !== undefined) out.source = normalizeSource(raw.source);

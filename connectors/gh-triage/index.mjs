@@ -27,31 +27,32 @@ const cacheDir = (env = process.env) => env.GH_TRIAGE_CACHE || path.join(os.home
 const readJsonOr = async (file, fallback) => { try { return JSON.parse(await readFile(file, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return fallback; throw e; } };
 const GROUP = 'Pull requests';
 export const SECTIONS = [
-  { id: 'review', title: 'レビュー依頼', headline: true },
-  { id: 'own', title: '自分の PR', headline: true },
-  { id: 'involved', title: 'メンション' },
+  { id: 'review', title: 'Review requests', headline: true },
+  { id: 'own', title: 'My PRs', headline: true },
+  { id: 'involved', title: 'Mentions' },
 ].map((s, n) => ({ ...s, group: GROUP, pos: 200 + n }));
 const SECTION_OF = { review_request: 'review', own_pr: 'own', involved: 'involved' };
-const URGENCY = { now: { text: '今すぐ', tone: 'bad' }, today: { text: '今日中', tone: 'warn' }, later: { text: '余裕があれば', tone: 'dim' } };
-const LOW = { bot_author: 'bot', requested_30d_ago: '依頼 30 日超', waiting_on_author: '作者の番', team_request_satisfied: 'チームで充足', superseded_bot_pr: '置き換え済み', no_new_activity: '動きなし' };
+const URGENCY = { now: { text: 'Now', tone: 'bad' }, today: { text: 'Today', tone: 'warn' }, later: { text: 'When free', tone: 'dim' } };
+const LOW = { bot_author: 'bot', requested_30d_ago: 'requested 30+ days ago', waiting_on_author: "author's turn", team_request_satisfied: 'team covered', superseded_bot_pr: 'superseded', no_new_activity: 'no new activity' };
+const OWN_LABEL = { 返信: 'Reply', 修正: 'Fix', マージ: 'Merge', レビュー待ち: 'Awaiting review' };
 const MD_MAX = 250 * 1024;
 
 const cut = (s, n) => { const c = Array.from(String(s)); return c.length > n ? c.slice(0, n - 1).join('') + '…' : String(s); };
 const fill = (tpl, i) => String(tpl).replace(/\{(url|key|owner|repo|number)\}/g, (_, k) => ({ url: i.url, key: i.key, owner: i.repo.split('/')[0], repo: i.repo.split('/')[1], number: i.number })[k]);
 
 function ownLabel(i) {
-  if (i.threads_awaiting_me?.length) return ['返信', 0];
-  if (i.changes_requested_by?.length || i.ci === 'FAILURE' || i.mergeable === 'CONFLICTING') return ['修正', 1];
-  if (i.ready_to_merge) return ['マージ', 2];
-  if (i.waiting_for_review_days >= 2) return ['レビュー待ち', 3];
+  if (i.threads_awaiting_me?.length) return ['Reply', 0];
+  if (i.changes_requested_by?.length || i.ci === 'FAILURE' || i.mergeable === 'CONFLICTING') return ['Fix', 1];
+  if (i.ready_to_merge) return ['Merge', 2];
+  if (i.waiting_for_review_days >= 2) return ['Awaiting review', 3];
   return ['', 4];
 }
 
 function factual(i) {
-  if (i.kind === 'review_request') return [i.author, i.requested_directly ? '直接依頼' : (i.requested_via_teams ?? []).join(','), i.pushed_since_my_review ? 'レビュー後に push' : ''];
+  if (i.kind === 'review_request') return [i.author, i.requested_directly ? 'direct request' : (i.requested_via_teams ?? []).join(','), i.pushed_since_my_review ? 'pushed since my review' : ''];
   if (i.kind === 'own_pr') return [
-    i.threads_awaiting_me?.length ? `返信待ちスレッド ${i.threads_awaiting_me.length}` : '', i.approved_by?.length ? 'approve: ' + i.approved_by.join(',') : '',
-    i.pending_reviewers?.length ? '待ち: ' + i.pending_reviewers.join(',') : '', i.mergeable === 'CONFLICTING' ? 'コンフリクト' : ''];
+    i.threads_awaiting_me?.length ? `threads awaiting reply: ${i.threads_awaiting_me.length}` : '', i.approved_by?.length ? 'approve: ' + i.approved_by.join(',') : '',
+    i.pending_reviewers?.length ? 'waiting on: ' + i.pending_reviewers.join(',') : '', i.mergeable === 'CONFLICTING' ? 'conflict' : ''];
   return [i.author];
 }
 
@@ -64,21 +65,21 @@ function badges(i, pre) {
   else if (i.review_decision === 'APPROVED') out.push({ text: 'approved', tone: 'ok' });
   else if (i.review_decision === 'CHANGES_REQUESTED') out.push({ text: 'changes requested', tone: 'bad' });
   if (i.review_weight) out.push(i.review_weight);
-  if (pre) out.push(pre.status === 'stale' ? { text: '事前レビュー（古い）', tone: 'warn' } : '事前レビュー');
+  if (pre) out.push(pre.status === 'stale' ? { text: 'Pre-review (stale)', tone: 'warn' } : 'Pre-review');
   return out;
 }
 
 function statusMd(i) {
-  const link = (u) => (/^https:\/\//.test(u ?? '') ? ` [開く](${u})` : '');
+  const link = (u) => (/^https:\/\//.test(u ?? '') ? ` [open](${u})` : '');
   const lines = [
-    `- **作者** ${i.author}${i.author_is_bot ? '（bot）' : ''} · ${i.base} ← ${i.head_ref ?? '?'} · +${i.size?.additions ?? 0} −${i.size?.deletions ?? 0}（${i.size?.files ?? 0} files）`,
-    i.kind === 'review_request' ? `- **依頼** ${i.requested_directly ? '直接' : 'チーム ' + (i.requested_via_teams ?? []).join(',')}${i.requested_at ? ' · ' + i.requested_at.slice(0, 10) : ''}${i.my_last_review ? ' · 自分の前回のレビュー: ' + i.my_last_review.toLowerCase() : ''}` : '',
+    `- **Author** ${i.author}${i.author_is_bot ? ' (bot)' : ''} · ${i.base} ← ${i.head_ref ?? '?'} · +${i.size?.additions ?? 0} −${i.size?.deletions ?? 0} (${i.size?.files ?? 0} files)`,
+    i.kind === 'review_request' ? `- **Requested** ${i.requested_directly ? 'direct' : 'team ' + (i.requested_via_teams ?? []).join(',')}${i.requested_at ? ' · ' + i.requested_at.slice(0, 10) : ''}${i.my_last_review ? ' · my last review: ' + i.my_last_review.toLowerCase() : ''}` : '',
     i.approved_by?.length ? `- **approve** ${i.approved_by.join(', ')}` : '',
     i.changes_requested_by?.length ? `- **changes requested** ${i.changes_requested_by.join(', ')}` : '',
-    i.pending_reviewers?.length ? `- **レビュー待ちの相手** ${i.pending_reviewers.join(', ')}` : '',
-    i.mergeable === 'CONFLICTING' ? '- **コンフリクトしている**' : '',
-    ...(i.threads_awaiting_me ?? []).slice(0, 5).map((t) => `- **返信待ち** ${t.path ?? ''} ${t.last_by}: ${t.excerpt}${link(t.url)}`),
-    ...(i.new_comments_since_my_activity ?? []).slice(-3).map((c) => `- **新しいコメント** ${c.by}: ${c.excerpt}${link(c.url)}`),
+    i.pending_reviewers?.length ? `- **Awaiting review from** ${i.pending_reviewers.join(', ')}` : '',
+    i.mergeable === 'CONFLICTING' ? '- **Has conflicts**' : '',
+    ...(i.threads_awaiting_me ?? []).slice(0, 5).map((t) => `- **Awaiting reply** ${t.path ?? ''} ${t.last_by}: ${t.excerpt}${link(t.url)}`),
+    ...(i.new_comments_since_my_activity ?? []).slice(-3).map((c) => `- **New comment** ${c.by}: ${c.excerpt}${link(c.url)}`),
   ];
   return lines.filter(Boolean).join('\n');
 }
@@ -100,14 +101,14 @@ export function toSnapshot(last, plan, { preReviews = {}, config = {} } = {}) {
 
   const items = ordered.map((i) => {
     const p = planOf.get(i.key), pre = preReviews[i.key];
-    const lead = i.kind === 'review_request' ? (i.requested_directly ? '直接' : '') : i.kind === 'own_pr' ? ownLabel(i)[0] : '';
+    const lead = i.kind === 'review_request' ? (i.requested_directly ? 'Direct' : '') : i.kind === 'own_pr' ? ownLabel(i)[0] : '';
     const details = [];
-    if (p) details.push({ name: 'plan', title: '判断', md: `**なぜ** ${p.why}` + (p.next ? `\n\n**次の一手** ${p.next}` : '') });
+    if (p) details.push({ name: 'plan', title: 'Plan', md: `**Why** ${p.why}` + (p.next ? `\n\n**Next** ${p.next}` : '') });
     if (pre) details.push({
-      name: 'pre-review', title: pre.status === 'stale' ? '事前レビュー（古い）' : '事前レビュー',
-      md: cut((pre.status === 'stale' ? `**この事前レビューは古い**（commit ${String(pre.sha).slice(0, 7)} のもの。その後に push があった）\n\n` : '') + pre.md, MD_MAX),
+      name: 'pre-review', title: pre.status === 'stale' ? 'Pre-review (stale)' : 'Pre-review',
+      md: cut((pre.status === 'stale' ? `**This pre-review is stale** (written for commit ${String(pre.sha).slice(0, 7)}; new commits since)\n\n` : '') + pre.md, MD_MAX),
     });
-    details.push({ name: 'status', title: '状況', md: statusMd(i) });
+    details.push({ name: 'status', title: 'Status', md: statusMd(i) });
     const r = config.review;
     return {
       key: i.key,
@@ -115,7 +116,7 @@ export function toSnapshot(last, plan, { preReviews = {}, config = {} } = {}) {
       name: cut(i.key.replace(/^[^/]+\//, ''), 120),
       title: cut(i.title, 500),
       url: i.url,
-      tags: p ? [URGENCY[p.urgency], p.label].filter(Boolean) : lead ? [lead] : [],
+      tags: p ? [URGENCY[p.urgency], OWN_LABEL[p.label] ?? p.label].filter(Boolean) : lead ? [lead] : [],
       summary: cut(p ? p.why + (p.next ? ' → ' + p.next : '') : factual(i).filter(Boolean).join(' · '), 2000),
       badges: badges(i, pre),
       at: i.updated_at ? Date.parse(i.updated_at) : i.updated_days_ago != null ? Math.round(generated - i.updated_days_ago * 86_400_000) : undefined,
@@ -123,7 +124,7 @@ export function toSnapshot(last, plan, { preReviews = {}, config = {} } = {}) {
       hidden: i.quiet[0],
       details,
       actions: r?.template && i.kind === 'review_request' && !i.quiet.length ? [{
-        id: 'review', label: 'レビューを始める', type: 'herdr.launch', confirm: true,
+        id: 'review', label: 'Start review', type: 'herdr.launch', confirm: true,
         params: { template: r.template, ...(r.cwd ? { cwd: fill(r.cwd, i) } : {}) },
         fields: [{ name: 'task', label: 'prompt', value: fill(r.task ?? '/code-review {url}', i), multiline: true, required: true }],
       }] : [],
@@ -132,8 +133,8 @@ export function toSnapshot(last, plan, { preReviews = {}, config = {} } = {}) {
 
   const active = last.items.some((i) => !i.quiet.length);
   const note = !active ? null
-    : !plan ? 'gh-triage の判断がまだ無い（急ぎ度・なぜ・次の一手は gh-triage を実行すると付く）'
-      : plan.based_on !== last.generated_at ? '判断は 1 つ前の収集に対するもの。その後に出てきた PR には判断が無い' : null;
+    : !plan ? 'No gh-triage plan yet (run gh-triage to add urgency, why and next)'
+      : plan.based_on !== last.generated_at ? 'The plan is for the previous collection. PRs that appeared since have no plan' : null;
   return {
     source: { title: GROUP, pos: 200, note, ...(config.expectEverySec ? { expect_every_sec: config.expectEverySec } : {}) },
     sections: SECTIONS,
@@ -144,7 +145,7 @@ export function toSnapshot(last, plan, { preReviews = {}, config = {} } = {}) {
 export async function loadState(cache) {
   const file = path.join(cache, 'state', 'last.json');
   const last = await readJsonOr(file, null);
-  if (!last) throw new Error(`${file} が無い（gh-triage の収集をまだ実行していないか、置き場が違う。Paddock の中で動かすなら connectors.gh-triage.cache に置き場を書く）`);
+  if (!last) throw new Error(`${file} not found (gh-triage has not collected yet, or this is the wrong cache directory. Inside Paddock, set connectors.gh-triage.cache to the cache directory)`);
   const plan = await readJsonOr(path.join(cache, 'state', 'plan.json'), null);
   const preReviews = {};
   await Promise.all(last.items.filter((i) => i.kind === 'review_request' && !i.quiet.length).map(async (i) => {
@@ -190,7 +191,7 @@ export default defineConnector({
         noted = note;
         complained = null;
       } catch (e) {
-        if (complained !== e.message) ctx.log('state/paddock.json を書けない（「見ない」と、読んだ控えが skill に伝わらない）:', e.message);
+        if (complained !== e.message) ctx.log('cannot write state/paddock.json (the skill will not learn which PRs are muted or what Paddock has read):', e.message);
         complained = e.message;
       }
     });
