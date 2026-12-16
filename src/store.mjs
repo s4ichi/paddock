@@ -51,7 +51,7 @@ export class Store {
     this.#db = new DatabaseSync(file);
     this.#db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 3000;');
     const at = this.#db.prepare('PRAGMA user_version').get().user_version;
-    if (at > MIGRATIONS.length) throw new Error(`${file} は新しい Paddock が作った DB（版 ${at}）。この Paddock が分かるのは版 ${MIGRATIONS.length} まで`);
+    if (at > MIGRATIONS.length) throw new Error(`${file} was made by a newer Paddock (version ${at}). This Paddock reads up to version ${MIGRATIONS.length}`);
     for (let v = at; v < MIGRATIONS.length; v++) this.tx(() => { this.#db.exec(MIGRATIONS[v]); this.#db.exec(`PRAGMA user_version = ${v + 1}`); });
   }
 

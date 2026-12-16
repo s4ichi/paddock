@@ -43,7 +43,7 @@ export function plist({ node, root, args = [], env = {}, log }) {
 }
 
 export function serveArgs({ port, config, data } = {}) {
-  if (port != null && !/^\d+$/.test(String(port))) throw new Error('--port は数字で書く');
+  if (port != null && !/^\d+$/.test(String(port))) throw new Error('--port must be a number');
   return [...(port != null ? ['--port', String(port)] : []), ...(config ? ['--config', path.resolve(config)] : []), ...(data ? ['--data', path.resolve(data)] : [])];
 }
 
@@ -54,30 +54,30 @@ function main(argv) {
   const log = path.join(home, 'Library', 'Logs', 'paddock-server.log');
   const launchctl = (...args) => execFileSync('launchctl', args, { stdio: ['ignore', 'inherit', 'pipe'] });
   const bootout = () => { try { launchctl('bootout', `gui/${process.getuid()}/${LABEL}`); } catch { /* 登録が無ければ失敗する。それでよい */ } };
-  const macOnly = () => { if (process.platform !== 'darwin') throw new Error('launchd は macOS のもの（ここは ' + process.platform + '）。Paddock を動かす Mac で実行する'); };
+  const macOnly = () => { if (process.platform !== 'darwin') throw new Error('launchd is macOS only (this is ' + process.platform + '). Run this on the Mac that runs Paddock'); };
 
   if (cmd === 'install' || cmd === 'print') {
     const [major, minor] = process.versions.node.split('.').map(Number);
-    if (major < 22 || (major === 22 && minor < 13)) throw new Error(`Node 22.13 以降が要る（今は ${process.version}）`);
+    if (major < 22 || (major === 22 && minor < 13)) throw new Error(`Needs Node 22.13 or later (running ${process.version})`);
     const env = { PATH: process.env.PATH ?? '', ...Object.fromEntries(PASS_ENV.filter((k) => process.env[k]).map((k) => [k, process.env[k]])) };
     const text = plist({ node: which('node') ?? process.execPath, root: ROOT, args: serveArgs(values), env, log });
     if (cmd === 'print') return process.stdout.write(text);
     macOnly();
-    for (const c of ['hc', 'herdr-app']) if (!which(c)) console.error(`注意: ${c} が PATH に無い（herdr connector を使うなら、agent の一覧が出ない）`);
+    for (const c of ['hc', 'herdr-app']) if (!which(c)) console.error(`Warning: ${c} is not on PATH (with the herdr connector, agents will not be listed)`);
     mkdirSync(path.dirname(file), { recursive: true });
     mkdirSync(path.dirname(log), { recursive: true });
     writeFileSync(file, text);
     bootout();
     launchctl('bootstrap', `gui/${process.getuid()}`, file);
-    return console.log(`登録した: ${LABEL}（ログ: ${log}。開く URL はログの最初の行に出る。ポートを指定しなければ設定に従い、既定は 7502）`);
+    return console.log(`Registered: ${LABEL} (log: ${log}. The URL to open is on the first line of the log. Without --port the config decides, default 7502)`);
   }
   if (cmd === 'uninstall') {
     macOnly();
     bootout();
     rmSync(file, { force: true });
-    return console.log('登録を消した: ' + LABEL);
+    return console.log('Unregistered: ' + LABEL);
   }
-  throw new Error('使い方: launchd.mjs install [--port N] [--config FILE] [--data DIR] | uninstall | print');
+  throw new Error('Usage: launchd.mjs install [--port N] [--config FILE] [--data DIR] | uninstall | print');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -5,7 +5,7 @@ import {
 } from '../sdk/schema.mjs';
 
 export class NotFound extends Error {
-  constructor(what) { super(what + ' が無い'); this.name = 'NotFound'; }
+  constructor(what) { super(what + ' not found'); this.name = 'NotFound'; }
 }
 
 const hashOf = (i, details) => createHash('sha1')
@@ -16,7 +16,7 @@ const minute = (t) => Math.floor((t ?? 0) / 60_000);
 
 export function createIngest(store, { now = Date.now } = {}) {
   function ensure(source) {
-    if (!isSourceId(source)) throw new ValidationError([`source: ${JSON.stringify(source)} は名前に使えない（英小文字・数字・_ . - だけ、先頭は英数字）`]);
+    if (!isSourceId(source)) throw new ValidationError([`source: ${JSON.stringify(source)} is not a valid name (lowercase letters, digits, _ . - only, starting with a letter or digit)`]);
     if (!store.source(source)) { store.createSource(source, now()); store.bump(); }
   }
   function finish(source, t, changed) {
@@ -27,7 +27,7 @@ export function createIngest(store, { now = Date.now } = {}) {
   }
   function checkSections(source, items) {
     const ids = new Set(store.sections(source).map((s) => s.id));
-    const bad = items.filter((i) => !ids.has(i.section)).map((i) => `items ${i.key}: section ${i.section} が、この source の sections に無い`);
+    const bad = items.filter((i) => !ids.has(i.section)).map((i) => `items ${i.key}: section ${i.section} is not in this source's sections`);
     if (bad.length) throw new ValidationError(bad);
   }
   function reopenIfRevised(cur, revision, t) {
@@ -63,7 +63,7 @@ export function createIngest(store, { now = Date.now } = {}) {
   }
   function live(source, key) {
     const cur = store.item(source, key);
-    if (!cur || cur.gone_at != null) throw new NotFound(`${source} の item ${JSON.stringify(key)}`);
+    if (!cur || cur.gone_at != null) throw new NotFound(`item ${JSON.stringify(key)} in ${source}`);
     return cur;
   }
 
@@ -130,7 +130,7 @@ export function createIngest(store, { now = Date.now } = {}) {
     },
 
     remove(source, keys) {
-      if (!Array.isArray(keys) || keys.some((k) => typeof k !== 'string')) throw new ValidationError(['keys: 文字列の配列で書く']);
+      if (!Array.isArray(keys) || keys.some((k) => typeof k !== 'string')) throw new ValidationError(['keys: must be an array of strings']);
       return store.tx(() => {
         ensure(source);
         const t = now();
@@ -141,7 +141,7 @@ export function createIngest(store, { now = Date.now } = {}) {
     },
 
     detail(source, key, name, raw) {
-      if (!isSourceId(name)) throw new ValidationError([`detail の name ${JSON.stringify(name)} は使えない（英小文字・数字・_ . -）`]);
+      if (!isSourceId(name)) throw new ValidationError([`detail name ${JSON.stringify(name)} is not valid (lowercase letters, digits, _ . - only)`]);
       const d = raw == null ? null : normalizeDetail(raw);
       return store.tx(() => {
         const cur = live(source, key);
@@ -159,7 +159,7 @@ export function createIngest(store, { now = Date.now } = {}) {
       return store.tx(() => {
         ensure(source);
         if (ok) return finish(source, now(), false);
-        const msg = String(error ?? '失敗').slice(0, 500);
+        const msg = String(error ?? 'failed').slice(0, 500);
         const cur = store.source(source);
         if (cur.ok || cur.error !== msg) { store.updateSource(source, { ok: false, error: msg }); store.bump(); }
         return { changed: true, rev: store.rev() };
@@ -167,7 +167,7 @@ export function createIngest(store, { now = Date.now } = {}) {
     },
 
     items(source, { user_status, section, include_gone = false } = {}) {
-      if (!isSourceId(source)) throw new ValidationError([`source: ${JSON.stringify(source)} は名前に使えない`]);
+      if (!isSourceId(source)) throw new ValidationError([`source: ${JSON.stringify(source)} is not a valid name`]);
       return store.items({ source, includeGone: include_gone })
         .filter((i) => (!user_status || i.user.status === user_status) && (!section || i.section === section))
         .map((i) => ({
@@ -185,13 +185,13 @@ export function createIngest(store, { now = Date.now } = {}) {
         const u = { ...cur.user };
         const errs = [];
         if (raw.status !== undefined) {
-          if (!USER_STATUSES.includes(raw.status)) errs.push(`status は ${USER_STATUSES.join(' / ')} のどれか`);
+          if (!USER_STATUSES.includes(raw.status)) errs.push(`status must be one of ${USER_STATUSES.join(' / ')}`);
           u.status = raw.status;
           u.snooze_until = null;
         }
         if (u.status === 'snoozed') {
           const until = raw.snooze_until ?? cur.user.snooze_until;
-          if (!(typeof until === 'number' && until > t)) errs.push('snoozed には、今より後の snooze_until（epoch ミリ秒）が要る');
+          if (!(typeof until === 'number' && until > t)) errs.push('snoozed needs a snooze_until later than now (epoch milliseconds)');
           u.snooze_until = until;
         }
         if (raw.pinned !== undefined) u.pinned = !!raw.pinned;

@@ -6,7 +6,7 @@ Paddock does not interpret what it shows. **Connectors** watch the sources and p
 
 - No dependencies: Node 22.13 or later, with the data in the built-in SQLite
 - Runs locally and listens on `127.0.0.1` by default
-- The labels on the page and the messages are in Japanese
+- The labels on the page and the messages are in English
 
 ## Quick start
 

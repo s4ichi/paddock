@@ -48,7 +48,7 @@ test('snapshot: 1 件でも検査に通らなければ何も変えない', () =>
   ingest.snapshot('src', snap({ key: 'x', section: 'a', title: 'X' }));
   assert.throws(() => ingest.snapshot('src', snap({ key: 'x', section: 'a', title: 'changed' }, { key: 'bad', section: 'a' })), ValidationError);
   assert.throws(() => ingest.snapshot('src', { items: [{ key: 'z', section: 'nowhere', title: 'Z' }] }), /section nowhere/);
-  assert.throws(() => ingest.snapshot('src', snap({ key: 'x', section: 'a', title: 'X', tytle: 'typo' })), /知らないフィールド tytle/);
+  assert.throws(() => ingest.snapshot('src', snap({ key: 'x', section: 'a', title: 'X', tytle: 'typo' })), /unknown field tytle/);
   assert.deepEqual(rows().map((i) => i.title), ['X']);
 });
 
@@ -178,11 +178,11 @@ test('掃除: 消えて 30 日たった item は捨てる。「見ない」に�
 
 test('検査: 危ない URL・長すぎる値・重複した key を断る。時刻は epoch ミリ秒にそろえる', () => {
   assert.throws(() => normalizeItem({ key: 'k', section: 'a', title: 'T', url: 'javascript:alert(1)' }), /javascript:/);
-  assert.throws(() => normalizeItem({ key: 'k', section: 'a', title: 'x'.repeat(501) }), /長すぎる/);
-  assert.throws(() => normalizeItem({ key: 'k', section: 'a', title: 'T', actions: [{ id: 'go', label: 'Go', type: 'nodot' }] }), /source 名\.操作名/);
-  assert.throws(() => normalizeItem({ key: 'k', section: 'a', title: 'T', tone: 'red' }), /tone は/);
+  assert.throws(() => normalizeItem({ key: 'k', section: 'a', title: 'x'.repeat(501) }), /too long/);
+  assert.throws(() => normalizeItem({ key: 'k', section: 'a', title: 'T', actions: [{ id: 'go', label: 'Go', type: 'nodot' }] }), /source\.command/);
+  assert.throws(() => normalizeItem({ key: 'k', section: 'a', title: 'T', tone: 'red' }), /tone must be one of/);
   assert.equal(normalizeItem({ key: 'k', section: 'a', title: 'T', at: '2026-12-14T05:00:00Z' }).at, Date.parse('2026-12-14T05:00:00Z'));
   const { ingest } = setup();
-  assert.throws(() => ingest.snapshot('src', snap({ key: 'k', section: 'a', title: '1' }, { key: 'k', section: 'a', title: '2' })), /重複/);
-  assert.throws(() => ingest.snapshot('Bad Name', snap()), /名前に使えない/);
+  assert.throws(() => ingest.snapshot('src', snap({ key: 'k', section: 'a', title: '1' }, { key: 'k', section: 'a', title: '2' })), /duplicate/);
+  assert.throws(() => ingest.snapshot('Bad Name', snap()), /not a valid name/);
 });

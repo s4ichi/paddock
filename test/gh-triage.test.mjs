@@ -133,12 +133,12 @@ test('行にする: 判断があればその順と札、無ければ事実から
   const keysOf = (snap, section) => snap.items.filter((i) => i.section === section && !i.hidden).map((i) => i.key);
 
   const bare = normalizeSnapshot(toSnapshot(last, null, { preReviews }));
-  assert.match(bare.source.note, /判断がまだ無い/);
+  assert.match(bare.source.note, /No gh-triage plan yet/);
   assert.deepEqual(keysOf(bare, 'review').slice(0, 4), ['acme/api#101', 'acme/api#95', 'acme/web#30', 'acme/api#90'], '直接の依頼が先（2 日前 → 6 日前 → 7 日前 → 40 日前）、チーム経由はその後');
   assert.deepEqual(keysOf(bare, 'own'), ['acme/api#202', 'acme/web#41', 'acme/api#201', 'acme/api#203', 'acme/web#40'], '返信 → 修正 → マージ → レビュー待ち → その他');
   const row = (snap, key) => snap.items.find((i) => i.key === key);
-  assert.deepEqual([row(bare, 'acme/api#101').tags, row(bare, 'acme/api#101').summary], [[{ text: '直接' }], 'alice · 直接依頼']);
-  assert.deepEqual([row(bare, 'acme/api#202').tags, row(bare, 'acme/api#202').summary], [[{ text: '返信' }], '返信待ちスレッド 1']);
+  assert.deepEqual([row(bare, 'acme/api#101').tags, row(bare, 'acme/api#101').summary], [[{ text: 'Direct' }], 'alice · direct request']);
+  assert.deepEqual([row(bare, 'acme/api#202').tags, row(bare, 'acme/api#202').summary], [[{ text: 'Reply' }], 'threads awaiting reply: 1']);
   assert.deepEqual(bare.items.filter((i) => i.hidden).map((i) => [i.key, i.hidden]).sort(), [['acme/infra#300', 'muted'], ['acme/noisy#55', 'unsubscribed'], ['acme/old#3', 'stale']]);
 
   const plan = { based_on: last.generated_at, items: [
@@ -151,21 +151,21 @@ test('行にする: 判断があればその順と札、無ければ事実から
   assert.deepEqual(keysOf(snap, 'review').slice(0, 3), ['acme/api#102', 'acme/api#101', 'acme/api#95'], '判断の順、判断の無いものはその後ろ（事実からの順）');
   assert.equal(keysOf(snap, 'own')[0], 'acme/api#201');
   const r102 = row(snap, 'acme/api#102');
-  assert.deepEqual([r102.name, r102.title, r102.url, r102.tags, r102.summary], ['api#102', 'role を足す', 'https://github.com/acme/api/pull/102', [{ text: '今すぐ', tone: 'bad' }], 'bob が名指しで再レビュー待ち']);
-  assert.deepEqual(r102.badges, [{ text: 'CI ok', tone: 'ok' }, { text: 'heavy' }, { text: '事前レビュー（古い）', tone: 'warn' }]);
+  assert.deepEqual([r102.name, r102.title, r102.url, r102.tags, r102.summary], ['api#102', 'role を足す', 'https://github.com/acme/api/pull/102', [{ text: 'Now', tone: 'bad' }], 'bob が名指しで再レビュー待ち']);
+  assert.deepEqual(r102.badges, [{ text: 'CI ok', tone: 'ok' }, { text: 'heavy' }, { text: 'Pre-review (stale)', tone: 'warn' }]);
   assert.equal(r102.at, Date.parse('2026-12-13T21:00:00Z'));
   assert.equal(r102.revision, `${'b'.repeat(40)}||${last.items.find((i) => i.key === 'acme/api#102').last_thread_comment_at}|`, 'push・コメント・レビューの結論が変わると「済み」から戻る');
-  assert.deepEqual(r102.details.map((d) => [d.name, d.title]), [['plan', '判断'], ['pre-review', '事前レビュー（古い）'], ['status', '状況']]);
-  assert.match(r102.details[1].md, /^\*\*この事前レビューは古い\*\*（commit 0123456 のもの/);
-  assert.match(r102.details[2].md, /\*\*返信待ち\*\* src\/app\.go bob: @mika 直しました。見てもらえますか \[開く\]\(https:\/\/github\.com\//);
-  assert.deepEqual(r102.actions, [{ id: 'review', label: 'レビューを始める', type: 'herdr.launch', params: { template: 'reviewer', cwd: '/src/api' }, confirm: true,
+  assert.deepEqual(r102.details.map((d) => [d.name, d.title]), [['plan', 'Plan'], ['pre-review', 'Pre-review (stale)'], ['status', 'Status']]);
+  assert.match(r102.details[1].md, /^\*\*This pre-review is stale\*\* \(written for commit 0123456;/);
+  assert.match(r102.details[2].md, /\*\*Awaiting reply\*\* src\/app\.go bob: @mika 直しました。見てもらえますか \[open\]\(https:\/\/github\.com\//);
+  assert.deepEqual(r102.actions, [{ id: 'review', label: 'Start review', type: 'herdr.launch', params: { template: 'reviewer', cwd: '/src/api' }, confirm: true,
     fields: [{ name: 'task', label: 'prompt', value: '/code-review https://github.com/acme/api/pull/102', multiline: true, required: true }] }]);
   assert.deepEqual([row(snap, 'acme/api#201').tags, row(snap, 'acme/api#201').summary, row(snap, 'acme/api#201').actions],
-    [[{ text: '今すぐ', tone: 'bad' }, { text: 'マージ' }], 'approve 済み → マージする', undefined]);
+    [[{ text: 'Now', tone: 'bad' }, { text: 'Merge' }], 'approve 済み → マージする', undefined]);
   assert.deepEqual(row(snap, 'acme/web#7').badges, [{ text: 'CI failed', tone: 'bad' }, { text: 'approved', tone: 'ok' }, { text: 'light' }]);
-  assert.deepEqual(row(snap, 'acme/web#20').badges.slice(0, 2), [{ text: 'bot', tone: 'dim' }, { text: '置き換え済み', tone: 'dim' }]);
+  assert.deepEqual(row(snap, 'acme/web#20').badges.slice(0, 2), [{ text: 'bot', tone: 'dim' }, { text: 'superseded', tone: 'dim' }]);
 
-  assert.match(toSnapshot(last, { ...plan, based_on: '2026-12-13T09:00:00+00:00' }).source.note, /1 つ前の収集に対するもの/);
+  assert.match(toSnapshot(last, { ...plan, based_on: '2026-12-13T09:00:00+00:00' }).source.note, /for the previous collection/);
   const old = { ...last, items: last.items.map(({ updated_at: _u, requested_at: _r, ...i }) => i) };
   assert.equal(row(normalizeSnapshot(toSnapshot(old, null)), 'acme/api#102').at, Date.parse('2026-12-13T21:00:00Z'));
 });
@@ -174,14 +174,14 @@ test('Paddock の中で動かす: 置き場を読んで入れ、判断や事前�
   const cache = tempCache(t);
   const p = await startPaddock(t, { connectors: { 'gh-triage': { cache, intervalSec: 0.05 } } });
   const src = async () => (await p.board()).sources.find((s) => s.id === 'gh-triage');
-  await until(async () => /last\.json が無い（gh-triage の収集をまだ実行していないか/.test((await src())?.error ?? ''));
+  await until(async () => /last\.json not found \(gh-triage has not collected yet/.test((await src())?.error ?? ''));
 
   await collect(cache);
   const b = await until(async () => { const x = await p.board(); return x.groups.some((g) => g.title === 'Pull requests') && x; });
   const g = b.groups.find((x) => x.title === 'Pull requests');
-  assert.deepEqual(g.sections.map((s) => [s.title, s.items.length]), [['レビュー依頼', 8], ['自分の PR', 5], ['メンション', 2]]);
+  assert.deepEqual(g.sections.map((s) => [s.title, s.items.length]), [['Review requests', 8], ['My PRs', 5], ['Mentions', 2]]);
   assert.deepEqual({ ...(await src()).hidden }, { muted: 1, unsubscribed: 1, stale: 1 });
-  assert.match((await src()).note, /判断がまだ無い/);
+  assert.match((await src()).note, /No gh-triage plan yet/);
   const rev = b.rev;
   await new Promise((r) => setTimeout(r, 200));
   assert.equal((await p.board()).rev, rev, '置き場が変わらなければ何も書かない');
@@ -199,7 +199,7 @@ test('Paddock の中で動かす: 置き場を読んで入れ、判断や事前�
   writeFileSync(path.join(dir, sha + '.md'), '重さ: light\n');
   writeFileSync(path.join(dir, 'meta.json'), JSON.stringify({ head_sha: sha, reviewed_at: '2026-12-14T09:10:00+00:00', history: [sha] }));
   const web30 = await until(async () => { const r = (await p.rows()).find((x) => x.key === 'acme/web#30'); return r.details.some((d) => d.name === 'pre-review') && r; });
-  assert.deepEqual(web30.badges.at(-1), { text: '事前レビュー' });
+  assert.deepEqual(web30.badges.at(-1), { text: 'Pre-review' });
 });
 
 test('控えを書けない置き場でも、行は出る', async (t) => {
@@ -211,7 +211,7 @@ test('控えを書けない置き場でも、行は出る', async (t) => {
   await until(async () => (await p.rows()).length === 15);
   await new Promise((r) => setTimeout(r, 200));
   assert.equal((await p.board()).sources.find((s) => s.id === 'gh-triage').error ?? null, null, '画面には失敗と出さない');
-  assert.equal(logs.filter((l) => l.includes('state/paddock.json を書けない')).length, 1, '同じ理由は 1 回だけ言う');
+  assert.equal(logs.filter((l) => l.includes('cannot write state/paddock.json')).length, 1, '同じ理由は 1 回だけ言う');
 });
 
 test('置き場だけでつながる: スクリプトは Paddock に何も送らず（以前の行き先の環境変数が残っていても）、Paddock の「見ない」と読んだ控えは置き場を通って戻る', async (t) => {
@@ -241,7 +241,7 @@ test('置き場だけでつながる: スクリプトは Paddock に何も送ら
   await until(() => receipt()?.generated_at === '2026-12-14T09:00:00+00:00');
   assert.deepEqual([receipt().muted, Object.keys(receipt())], [[], ['read_at', 'generated_at', 'muted']]);
   assert.equal((await savePlan()).stderr, 'Paddock はこの収集を読んでいる\n');
-  await until(async () => (await p.rows()).length === 15 && (await p.rows()).every((r) => r.tags[0].text === '余裕があれば'));
+  await until(async () => (await p.rows()).length === 15 && (await p.rows()).every((r) => r.tags[0].text === 'When free'));
   assert.ok(seenByPaddock(receipt(), '2026-12-14T10:00:00+00:00', '/c').startsWith('Paddock はこの収集をまだ読んでいない（最後に読んだのは 2026-12-14T09:00:00+00:00 の収集）。'), '収集し直した直後');
 
   const target = (await p.rows()).find((r) => r.key === 'acme/api#95');

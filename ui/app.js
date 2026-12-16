@@ -2,8 +2,8 @@ import { md, esc } from '/md.js';
 
 const POLL_MS = 2000;
 const HEADERS = { 'x-paddock': '1', 'content-type': 'application/json' };
-const USER_LABEL = { done: '済み', snoozed: '後で', muted: '見ない' };
-const HELP = '↑↓ 選択 · Enter 開く · C-f 詳細 · d 済み · s 後で · m 見ない · u 戻す · p ピン · e メモ · a 操作 · n 新規 · H 隠したもの';
+const USER_LABEL = { done: 'Done', snoozed: 'Snoozed', muted: 'Muted' };
+const HELP = '↑↓ select · Enter open · C-f details · d done · s snooze · m mute · u restore · p pin · e note · a actions · n new · H hidden';
 
 let board = null;
 let skew = 0;
@@ -31,7 +31,7 @@ function age(ms) {
   if (d < 0) return '';
   return d < 1 / 24 ? Math.round(d * 1440) + 'm' : d < 1 ? Math.round(d * 24) + 'h' : Math.round(d) + 'd';
 }
-const clock = (ms) => (ms ? new Date(ms).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+const clock = (ms) => (ms ? new Date(ms).toLocaleString('en-US', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 const tag = (c) => `<span class="tag${c.tone ? ' ' + c.tone : ''}">${esc(c.text)}</span>`;
 const link = (url, label) => (/^https?:\/\//.test(url ?? '') ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)}</a>` : esc(label));
 
@@ -55,13 +55,13 @@ function detailHtml(i) {
   const parts = [];
   const d = details.get(i.id);
   if (i.details.length) {
-    if (!d || d.at !== i.updated_at) parts.push('<p class="sub">読み込み中…</p>');
+    if (!d || d.at !== i.updated_at) parts.push('<p class="sub">Loading…</p>');
     else for (const x of d.item.details) parts.push((x.title ? `<h4 class="part">${esc(x.title)}</h4>` : '') + md(x.md));
   }
-  if (i.linked.length) parts.push('<p class="sub">関連: ' + i.linked.map((l) => esc([l.name, l.title, l.state].filter(Boolean).join(' · '))).join(' / ') + '</p>');
-  if (i.user.note) parts.push('<p class="sub">メモ: ' + esc(i.user.note) + '</p>');
-  if ((i.actions ?? []).length) parts.push('<p class="sub">操作（a）: ' + i.actions.map((a) => esc(a.label)).join(' / ') + '</p>');
-  return `<div class="review">${parts.join('') || '<p class="sub">詳細は無い</p>'}</div>`;
+  if (i.linked.length) parts.push('<p class="sub">Related: ' + i.linked.map((l) => esc([l.name, l.title, l.state].filter(Boolean).join(' · '))).join(' / ') + '</p>');
+  if (i.user.note) parts.push('<p class="sub">Note: ' + esc(i.user.note) + '</p>');
+  if ((i.actions ?? []).length) parts.push('<p class="sub">Actions (a): ' + i.actions.map((a) => esc(a.label)).join(' / ') + '</p>');
+  return `<div class="review">${parts.join('') || '<p class="sub">No details</p>'}</div>`;
 }
 
 function render() {
@@ -75,11 +75,11 @@ function render() {
       const s = sources.get(id);
       if (!s || shown.has(id)) continue;
       shown.add(id);
-      if (!s.ok) top.push(`<div class="err">${esc(s.title)}: ${esc(s.error ?? '失敗')}（最後に更新できたのは ${esc(clock(s.last_sync_at))}）</div>`);
-      else if (s.stale) top.push(`<div class="err">${esc(s.title)}: 最後の更新は ${esc(clock(s.last_sync_at))}。想定より遅れている</div>`);
+      if (!s.ok) top.push(`<div class="err">${esc(s.title)}: ${esc(s.error ?? 'failed')} (last updated ${esc(clock(s.last_sync_at))})</div>`);
+      else if (s.stale) top.push(`<div class="err">${esc(s.title)}: last updated ${esc(clock(s.last_sync_at))}, later than expected</div>`);
       const counts = (o, label) => Object.entries(o).map(([k, n]) => `${label ? label(k) : k} ${n}`).join(' / ');
       const hidden = [counts(s.hidden), counts(s.user_hidden, (k) => USER_LABEL[k] ?? k)].filter(Boolean).join(' · ');
-      if (hidden) bottom.push(`<p class="sub">${esc(s.title)} の非表示: ${esc(hidden)}</p>`);
+      if (hidden) bottom.push(`<p class="sub">${esc(s.title)} hidden: ${esc(hidden)}</p>`);
       if (s.note) bottom.push(`<p class="sub">${esc(s.note)}</p>`);
     }
     return { top, bottom };
@@ -97,14 +97,14 @@ function render() {
   }
   const rest = sourceLines(board.sources.map((s) => s.id));
   h.push(...rest.top, ...rest.bottom);
-  if (!h.length) h.push('<p class="empty">まだ何も入っていない。connector が書くと、ここに出る。</p>');
+  if (!h.length) h.push('<p class="empty">Nothing here yet. Items appear when a connector writes them.</p>');
   $('main').innerHTML = h.join('');
 
   const heads = board.groups.flatMap((g) => g.sections).filter((s) => s.headline)
     .map((s) => `<span class="${s.tone ?? ''}">${s.items.length} ${esc(s.title)}</span>`).join('');
   const sync = board.sources.map((s) => `<span class="${!s.ok ? 'bad' : s.stale ? 'warn' : 'dim'}">${esc(s.id)} ${esc(clock(s.last_sync_at))}</span>`).join('');
   $('head').innerHTML = '<b>Paddock</b>' + heads
-    + (showAll ? '<span class="warn">隠したものも表示中</span>' : '')
+    + (showAll ? '<span class="warn">Showing hidden</span>' : '')
     + (notice ? `<span class="${notice.bad ? 'bad' : 'ok'}">${esc(notice.text)}</span>` : '')
     + '<span class="spacer"></span>' + sync + `<span class="dim">${HELP}</span>`;
 
@@ -167,14 +167,14 @@ function toggle(id) {
 async function openUrl(path, body, url) {
   const r = await post(path, body);
   if (r.body.fallback || r.http === 400) window.open(r.body.url ?? url, '_blank', 'noopener');
-  else if (r.http !== 200) say('開けない: ' + (r.body.error ?? r.http), true);
+  else if (r.http !== 200) say('Cannot open: ' + (r.body.error ?? r.http), true);
 }
 
 async function setUser(i, body, label) {
   const r = rows(), n = r.findIndex((e) => Number(e.dataset.id) === i.id);
   const next = r[n + 1] ?? r[n - 1];
   const res = await post(`/api/v1/items/${i.id}/user`, body);
-  if (res.http !== 200) return say('できない: ' + (res.body.error ?? res.http), true);
+  if (res.http !== 200) return say('Cannot: ' + (res.body.error ?? res.http), true);
   await poll(true);
   if (!selected() && next) sel = Number(next.dataset.id);
   say(`${i.name ?? i.title}: ${label}`);
@@ -188,13 +188,13 @@ function snoozeUntil(tomorrow) {
 async function runAction(target, action, values, confirmed = false) {
   if ((action.fields ?? []).length && !values) return showForm(action.label, action.fields, (v) => runAction(target, action, v));
   const path = target.item ? `/api/v1/items/${target.item.id}/actions/${action.id}` : `/api/v1/sources/${target.source}/actions/${action.id}`;
-  if (confirmed) say(`${action.label}: 実行中…`);
+  if (confirmed) say(`${action.label}: Running…`);
   const r = await post(path, { values: values ?? {}, confirmed });
   if (r.http === 409 && r.body.need_confirm) return showConfirm(r.body.need_confirm, () => runAction(target, action, values ?? {}, true));
-  if (r.http !== 200) return say('できない: ' + (r.body.error ?? r.http), true);
+  if (r.http !== 200) return say('Cannot: ' + (r.body.error ?? r.http), true);
   const c = r.body;
-  if (c.status === 'failed') say(`${action.label}: 失敗（${c.error}）`, true);
-  else say(`${action.label}: 済んだ`);
+  if (c.status === 'failed') say(`${action.label}: failed (${c.error})`, true);
+  else say(`${action.label}: done`);
   poll(true);
 }
 function primary(i) {
@@ -204,12 +204,12 @@ function primary(i) {
 
 function close() { overlay = null; $('overlay').hidden = true; $('overlay').innerHTML = ''; }
 function showList(title, options) {
-  if (!options.length) return say('操作は無い');
+  if (!options.length) return say('No actions');
   overlay = { kind: 'list', options, at: 0 };
   const draw = () => {
     $('overlay').innerHTML = `<div class="box"><h3>${esc(title)}</h3>`
       + options.map((o, n) => `<div class="opt${n === overlay.at ? ' sel' : ''}" data-n="${n}"><span class="dim">${n + 1}</span><span>${esc(o.label)}</span><span class="sub">${esc(o.hint ?? '')}</span></div>`).join('')
-      + '<div class="hint">数字 / ↑↓ + Enter で選ぶ · Esc でやめる</div></div>';
+      + '<div class="hint">Number or ↑↓ + Enter to choose · Esc to cancel</div></div>';
   };
   overlay.draw = draw;
   overlay.pick = (n) => { const o = options[n]; if (!o) return; close(); o.run(); };
@@ -229,15 +229,15 @@ function showForm(title, fields, submit) {
     + fields.map((f) => `<label for="f-${esc(f.name)}">${esc(f.label)}${f.required ? ' *' : ''}</label>` + (f.multiline
       ? `<textarea id="f-${esc(f.name)}" placeholder="${esc(f.placeholder ?? '')}">${esc(f.value ?? '')}</textarea>`
       : `<input id="f-${esc(f.name)}" value="${esc(f.value ?? '')}" placeholder="${esc(f.placeholder ?? '')}">`)).join('')
-    + '<div class="hint">Enter（複数行の欄では ⌘/Ctrl + Enter）で進む · Esc でやめる</div></div>';
+    + '<div class="hint">Enter (⌘/Ctrl + Enter in multiline fields) to continue · Esc to cancel</div></div>';
   $('overlay').hidden = false;
   $('f-' + fields[0].name).focus();
 }
 function showConfirm(preview, yes) {
   overlay = { kind: 'confirm', yes: () => { close(); yes(); } };
-  $('overlay').innerHTML = `<div class="box"><h3>${esc(preview.label)} を実行する？</h3>`
-    + `<div class="sub">${esc(preview.type)}</div><pre>${esc(Object.entries(preview.params).map(([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`).join('\n') || '（引数なし）')}</pre>`
-    + '<div class="hint">Enter で実行 · Esc でやめる</div></div>';
+  $('overlay').innerHTML = `<div class="box"><h3>Run ${esc(preview.label)}?</h3>`
+    + `<div class="sub">${esc(preview.type)}</div><pre>${esc(Object.entries(preview.params).map(([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`).join('\n') || '(no parameters)')}</pre>`
+    + '<div class="hint">Enter to run · Esc to cancel</div></div>';
   $('overlay').hidden = false;
 }
 function overlayKey(e) {
@@ -267,15 +267,15 @@ document.addEventListener('keydown', (e) => {
     Enter: () => cur && primary(cur),
     o: () => cur?.url && openUrl(`/api/v1/items/${cur.id}/open`, {}, cur.url),
     l: () => cur && toggle(cur.id),
-    d: () => cur && setUser(cur, { status: 'done' }, '済みにした'),
-    s: () => cur && setUser(cur, { status: 'snoozed', snooze_until: snoozeUntil(false) }, '3 時間後まで隠した'),
-    S: () => cur && setUser(cur, { status: 'snoozed', snooze_until: snoozeUntil(true) }, '明日の 9:00 まで隠した'),
-    m: () => cur && setUser(cur, { status: 'muted' }, '見ないことにした'),
-    u: () => cur && setUser(cur, { status: 'open' }, '戻した'),
-    p: () => cur && setUser(cur, { pinned: !cur.user.pinned }, cur.user.pinned ? 'ピンを外した' : 'ピンした'),
-    e: () => cur && showForm('メモ: ' + (cur.name ?? cur.title), [{ name: 'note', label: 'メモ（空にすると消える）', value: cur.user.note ?? '', multiline: true }], (v) => setUser(cur, { note: v.note }, 'メモを書いた')),
-    a: () => cur && showList('操作: ' + (cur.name ?? cur.title), (cur.actions ?? []).map((a) => ({ label: a.label, hint: a.type, run: () => runAction({ item: cur }, a) }))),
-    n: () => showList('新規', board.sources.flatMap((s) => s.actions.map((a) => ({ label: a.label, hint: s.title, run: () => runAction({ source: s.id }, a) })))),
+    d: () => cur && setUser(cur, { status: 'done' }, 'Marked done'),
+    s: () => cur && setUser(cur, { status: 'snoozed', snooze_until: snoozeUntil(false) }, 'Snoozed for 3 hours'),
+    S: () => cur && setUser(cur, { status: 'snoozed', snooze_until: snoozeUntil(true) }, 'Snoozed until 9:00 tomorrow'),
+    m: () => cur && setUser(cur, { status: 'muted' }, 'Muted'),
+    u: () => cur && setUser(cur, { status: 'open' }, 'Restored'),
+    p: () => cur && setUser(cur, { pinned: !cur.user.pinned }, cur.user.pinned ? 'Unpinned' : 'Pinned'),
+    e: () => cur && showForm('Note: ' + (cur.name ?? cur.title), [{ name: 'note', label: 'Note (leave empty to remove)', value: cur.user.note ?? '', multiline: true }], (v) => setUser(cur, { note: v.note }, 'Note saved')),
+    a: () => cur && showList('Actions: ' + (cur.name ?? cur.title), (cur.actions ?? []).map((a) => ({ label: a.label, hint: a.type, run: () => runAction({ item: cur }, a) }))),
+    n: () => showList('New', board.sources.flatMap((s) => s.actions.map((a) => ({ label: a.label, hint: s.title, run: () => runAction({ source: s.id }, a) })))),
     H: () => { showAll = !showAll; poll(true); },
   };
   if (keys[e.key]) { e.preventDefault(); keys[e.key](); }

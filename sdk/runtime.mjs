@@ -5,14 +5,14 @@ const NAME = /^[a-z0-9][a-z0-9_.-]{0,63}$/;
 /** connector の定義を検査して返す（書き間違いを起動時に見つける）。 */
 export function defineConnector(def) {
   const errs = [];
-  if (def === null || typeof def !== 'object') throw new ValidationError(['connector: `export default defineConnector({ source, start })` の形にする']);
-  if (!isSourceId(def.source)) errs.push(`source: ${JSON.stringify(def.source)} は名前に使えない（英小文字・数字・_ . - だけ、先頭は英数字）`);
-  if (def.title !== undefined && typeof def.title !== 'string') errs.push('title: 文字列で書く');
-  if (def.start !== undefined && typeof def.start !== 'function') errs.push('start: 関数で書く');
-  if (!def.start && !def.commands) errs.push('start か commands のどちらかが要る');
+  if (def === null || typeof def !== 'object') throw new ValidationError(['connector: must be `export default defineConnector({ source, start })`']);
+  if (!isSourceId(def.source)) errs.push(`source: ${JSON.stringify(def.source)} is not a valid name (lowercase letters, digits, _ . - only, starting with a letter or digit)`);
+  if (def.title !== undefined && typeof def.title !== 'string') errs.push('title: must be a string');
+  if (def.start !== undefined && typeof def.start !== 'function') errs.push('start: must be a function');
+  if (!def.start && !def.commands) errs.push('needs start or commands');
   for (const [name, c] of Object.entries(def.commands ?? {})) {
-    if (!NAME.test(name)) errs.push(`commands.${name}: 英小文字・数字・_ . - だけの名前にする`);
-    if (typeof c !== 'function' && typeof c?.run !== 'function') errs.push(`commands.${name}: 関数か { run, confirm, timeoutSec } で書く`);
+    if (!NAME.test(name)) errs.push(`commands.${name}: name must use lowercase letters, digits, _ . - only`);
+    if (typeof c !== 'function' && typeof c?.run !== 'function') errs.push(`commands.${name}: must be a function or { run, confirm, timeoutSec }`);
   }
   if (errs.length) throw new ValidationError(errs);
   return def;
@@ -53,7 +53,7 @@ export async function startConnector(rawDef, { paddock, config = {}, log = conso
           if (failing) { failing = false; await paddock.status({ ok: true }); }
         } catch (e) {
           failing = true;
-          ctx.log('失敗:', e?.message ?? e);
+          ctx.log('failed:', e?.message ?? e);
           await paddock.status({ ok: false, error: String(e?.message ?? e) }).catch(() => {});
         }
         if (ac.signal.aborted) return;

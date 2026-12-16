@@ -40,9 +40,9 @@ import { defineConnector } from '../../sdk/index.mjs';
 
 const GROUP = 'Logseq';
 const SECTIONS = [
-  { id: 'doing', title: '進行中', tone: 'info', headline: true },
-  { id: 'todo', title: 'やること', headline: true },
-  { id: 'waiting', title: '待ち' },
+  { id: 'doing', title: 'Doing', tone: 'info', headline: true },
+  { id: 'todo', title: 'To do', headline: true },
+  { id: 'waiting', title: 'Waiting' },
 ].map((s, n) => ({ ...s, group: GROUP, pos: 300 + n }));
 const MARKERS = { doing: ['DOING', 'NOW', 'IN-PROGRESS'], todo: ['TODO', 'LATER'], waiting: ['WAITING', 'WAIT'] };
 const ALL_MARKERS = ['TODO', 'DOING', 'NOW', 'LATER', 'WAITING', 'WAIT', 'IN-PROGRESS', 'DONE', 'CANCELED', 'CANCELLED'];
@@ -180,27 +180,27 @@ export function toItems(blocks, { now = Date.now(), graph = null, markers = MARK
 
     const overdue = b.deadline && b.deadline < today;
     const dueToday = b.deadline === today;
-    const tags = overdue ? [{ text: '期限切れ', tone: 'bad' }] : dueToday ? [{ text: '今日まで', tone: 'warn' }] : b.scheduled === today ? ['今日'] : [];
+    const tags = overdue ? [{ text: 'Overdue', tone: 'bad' }] : dueToday ? [{ text: 'Due today', tone: 'warn' }] : b.scheduled === today ? ['Today'] : [];
     const facts = [
-      ['ファイル', `${b.file}:${b.line}`], ['ページ', b.page], ['marker', b.marker], ['優先度', b.priority],
-      ['予定', b.scheduled], ['期限', b.deadline], ['id', b.id],
+      ['File', `${b.file}:${b.line}`], ['Page', b.page], ['marker', b.marker], ['Priority', b.priority],
+      ['Scheduled', b.scheduled], ['Deadline', b.deadline], ['id', b.id],
     ].filter(([, v]) => v);
     items.push({
       key, section,
       name: cut(b.page, 120),
-      title: cut(plain(b.text) || '（本文なし）', 500),
+      title: cut(plain(b.text) || '(no text)', 500),
       url: blockUrl(b, graph),
       state: b.marker,
       tone: overdue ? 'bad' : dueToday ? 'warn' : undefined,
       tags,
       summary: cut(b.parents.join(' › '), 2000),
-      badges: [b.priority && '#' + b.priority, b.deadline && '期限 ' + b.deadline.slice(5), b.scheduled && '予定 ' + b.scheduled.slice(5)].filter(Boolean),
+      badges: [b.priority && '#' + b.priority, b.deadline && 'due ' + b.deadline.slice(5), b.scheduled && 'scheduled ' + b.scheduled.slice(5)].filter(Boolean),
       at: (section === 'doing' && b.clock) || (b.journal ? localMidnight(b.journal) : undefined),
       revision: [b.marker, b.scheduled ?? '', b.deadline ?? ''].join('|'),
       hidden: b.scheduled && b.scheduled > today ? 'scheduled_later' : undefined,
       details: [
-        { name: 'block', title: 'ブロック', md: b.md },
-        { name: 'info', title: '場所', md: facts.map(([k, v]) => `- **${k}** ${v}`).join('\n') },
+        { name: 'block', title: 'Block', md: b.md },
+        { name: 'info', title: 'Location', md: facts.map(([k, v]) => `- **${k}** ${v}`).join('\n') },
       ],
       data: { file: b.file, line: b.line },
       _sort: [b.deadline && b.scheduled ? (b.deadline < b.scheduled ? b.deadline : b.scheduled) : b.deadline || b.scheduled || '', b.journal ?? '', b.page, b.file, b.line],
@@ -219,28 +219,28 @@ export function toItems(blocks, { now = Date.now(), graph = null, markers = MARK
 
 export function graphDir(cfg = {}) {
   const raw = cfg.path;
-  if (typeof raw !== 'string' || !raw.trim()) throw new Error('connectors.logseq.path に Logseq のグラフのフォルダ（journals/ と pages/ がある場所）を書く');
+  if (typeof raw !== 'string' || !raw.trim()) throw new Error('Set connectors.logseq.path to your Logseq graph folder (the one that holds journals/ and pages/)');
   const dir = raw.startsWith('~/') ? path.join(os.homedir(), raw.slice(2)) : raw;
-  if (!path.isAbsolute(dir)) throw new Error(`connectors.logseq.path は絶対パス（か ~/ で始まるパス）で書く: ${raw}`);
+  if (!path.isAbsolute(dir)) throw new Error(`connectors.logseq.path must be an absolute path (or start with ~/): ${raw}`);
   return dir;
 }
 
 async function readGraph(dir, dirs, cache) {
-  const st = await stat(dir).catch((e) => { throw new Error(`connectors.logseq.path のフォルダが読めない（${dir}）: ${e.code ?? e.message}`); });
-  if (!st.isDirectory()) throw new Error(`connectors.logseq.path がフォルダでない: ${dir}`);
+  const st = await stat(dir).catch((e) => { throw new Error(`Cannot read the connectors.logseq.path folder (${dir}): ${e.code ?? e.message}`); });
+  if (!st.isDirectory()) throw new Error(`connectors.logseq.path is not a folder: ${dir}`);
   const files = [];
   let found = 0;
   for (const sub of dirs) {
     let names;
     try { names = await readdir(path.join(dir, sub), { recursive: true }); }
-    catch (e) { if (e.code === 'ENOENT') continue; throw new Error(`${path.join(dir, sub)} が読めない: ${e.code ?? e.message}`); }
+    catch (e) { if (e.code === 'ENOENT') continue; throw new Error(`Cannot read ${path.join(dir, sub)}: ${e.code ?? e.message}`); }
     found++;
     for (const n of names) {
       if (!n.endsWith('.md') || n.split(path.sep).some((p) => p.startsWith('.'))) continue;
       files.push(path.posix.join(sub, n.split(path.sep).join('/')));
     }
   }
-  if (!found) throw new Error(`${dir} に ${dirs.join(' / ')} が無い（Logseq のグラフのフォルダを connectors.logseq.path に書く）`);
+  if (!found) throw new Error(`${dir} has no ${dirs.join(' / ')} (set connectors.logseq.path to your Logseq graph folder)`);
   const blocks = [];
   const live = new Set(files);
   for (const rel of files.sort()) {

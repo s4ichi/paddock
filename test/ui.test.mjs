@@ -58,7 +58,7 @@ test('画面: 描く・選ぶ・詳細を開く・済みにする・隠したも
   assert.match(main(), /<a href="https:\/\/github\.com\/o\/api\/pull\/1011"[^>]*>api#1011<\/a>/);
   assert.match(main(), /<span class="tag bad">直接<\/span> Timeout を置き換える <span class="sub">alice から &#60;直接&#62;<\/span>/, 'connector の文字はそのまま出さず、必ず逃がす');
   assert.match(main(), /<span class="ok">CI ok<\/span>/);
-  assert.match(main(), /Pull requests の非表示: bot_author 1/);
+  assert.match(main(), /Pull requests hidden: bot_author 1/);
   assert.ok(!main().includes('bot の依頼'));
   assert.match(head(), /<span class="warn">2 レビュー依頼<\/span>/);
 
@@ -71,7 +71,7 @@ test('画面: 描く・選ぶ・詳細を開く・済みにする・隠したも
   await until(() => main().includes('<h4 class="part">事前レビュー</h4>'));
   assert.match(main(), /重さ: <b>medium<\/b>/);
   assert.match(main(), /<code>ctx\.Done\(\)<\/code>/);
-  assert.match(main(), /操作（a）: レビューを始める/);
+  assert.match(main(), /Actions \(a\): レビューを始める/);
 
   key('a');
   assert.match(over(), /レビューを始める/);
@@ -79,25 +79,25 @@ test('画面: 描く・選ぶ・詳細を開く・済みにする・隠したも
   assert.match(over(), /<input id="f-task" value="\/code-review 1011"/);
   el('f-task').value = '/code-review 1011 を丁寧に';
   key('Enter', { target: { tagName: 'INPUT' } });
-  await until(() => over().includes('を実行する？'));
+  await until(() => over().includes('Run レビューを始める?'));
   assert.match(over(), /template: reviewer\ntask: \/code-review 1011 を丁寧に/);
   assert.deepEqual(ran, [], '確認の前には走らない');
   key('Enter');
   await until(() => ran.length === 1);
   assert.deepEqual(ran[0], { template: 'reviewer', task: '/code-review 1011 を丁寧に' });
-  await until(() => head().includes('レビューを始める: 済んだ'));
+  await until(() => head().includes('レビューを始める: done'));
   assert.equal(el('overlay').hidden, true);
 
   key('d');
   await until(() => !main().includes('api#1011'));
-  assert.match(head(), /api#1011: 済みにした/);
+  assert.match(head(), /api#1011: Marked done/);
   assert.match(main(), /<div class="row sel" data-id="\d+"><span class="dot "><\/span><span class="name">web#716/);
-  assert.match(main(), /非表示: bot_author 1 · 済み 1/);
+  assert.match(main(), /hidden: bot_author 1 · Done 1/);
   key('H');
   await until(() => main().includes('bot の依頼'));
-  assert.match(main(), /<div class="row dimmed" data-id="\d+">.*?<span class="tag dim">済み<\/span>/s);
+  assert.match(main(), /<div class="row dimmed" data-id="\d+">.*?<span class="tag dim">Done<\/span>/s);
   key('k');
   key('u');
-  await until(async () => { await poll(); return !/<span class="tag dim">済み<\/span>/.test(main()); });
+  await until(async () => { await poll(); return !/<span class="tag dim">Done<\/span>/.test(main()); });
   assert.deepEqual((await client.items()).map((i) => [i.key, i.user.status]), [['a', 'open'], ['b', 'open'], ['c', 'open']]);
 });

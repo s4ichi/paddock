@@ -47,25 +47,25 @@ export function createApi({ store, ingest, commands, config, boot, platform = pr
     let size = 0;
     for await (const c of req) {
       size += c.length;
-      if (size > MAX_BODY) throw new BadRequest('本文が大きすぎる');
+      if (size > MAX_BODY) throw new BadRequest('Body too large');
       chunks.push(c);
     }
     if (!size) return {};
     try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
-    catch (e) { throw new BadRequest('本文が JSON として読めない: ' + e.message); }
+    catch (e) { throw new BadRequest('Body is not valid JSON: ' + e.message); }
   }
 
   async function openUrl(raw) {
     let u;
-    try { u = new URL(raw ?? ''); } catch { throw new BadRequest('URL が不正: ' + raw); }
+    try { u = new URL(raw ?? ''); } catch { throw new BadRequest('Invalid URL: ' + raw); }
     const https = u.protocol === 'https:' && config.open.hosts.some((h) => u.hostname === h || u.hostname.endsWith('.' + h));
-    if (!https && !config.open.schemes.includes(u.protocol)) throw new BadRequest(`開けない行き先: ${u.protocol}//${u.host}（設定の open.hosts / open.schemes に無い）`);
+    if (!https && !config.open.schemes.includes(u.protocol)) throw new BadRequest(`Cannot open: ${u.protocol}//${u.host} (not in open.hosts or open.schemes in the config)`);
     if (platform !== 'darwin') return { fallback: true, url: u.href };
     await opener(u.href);
     return { ok: true };
   }
 
-  const CLOSED = '外から item を書く口は閉じた（item を入れるのは Paddock の中の connector だけ。外で集めたものはファイルに書いて connector に読ませる。docs/connector.md）';
+  const CLOSED = 'Writing items from outside is closed (only connectors inside Paddock put items in. Write what you collect outside to files and have a connector read them. See docs/connector.md)';
 
   async function route(req, url) {
     const p = url.pathname, m = req.method;
@@ -86,7 +86,7 @@ export function createApi({ store, ingest, commands, config, boot, platform = pr
     if ((x = /^\/api\/v1\/items\/(\d+)\/user$/.exec(p)) && m === 'POST') return ingest.user(Number(x[1]), await body(req));
     if ((x = /^\/api\/v1\/items\/(\d+)\/open$/.exec(p)) && m === 'POST') {
       const v = itemView(store, Number(x[1]));
-      if (!v?.url) throw new NotFound(`item ${x[1]} の url`);
+      if (!v?.url) throw new NotFound(`url of item ${x[1]}`);
       return openUrl(v.url);
     }
     if (p === '/api/v1/open' && m === 'POST') return openUrl((await body(req)).url);
