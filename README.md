@@ -2,6 +2,8 @@
 
 A local board that puts agents, pull requests and TODOs on one screen and lets you act on them from there.
 
+![The board with herdr agents and gh-triage pull requests, drawn from test/fixtures](docs/screenshot.png)
+
 Paddock does not interpret what it shows. **Connectors** watch the sources and put items in; Paddock lays the items out and remembers what you did with them (done, snoozed, muted).
 
 - No dependencies: Node 22.13 or later, with the data in the built-in SQLite
