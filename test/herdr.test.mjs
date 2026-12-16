@@ -17,7 +17,7 @@ test('herdr: 端末が agent の item になる（節・並び・タイトル・
     ['needs you', 'bad', ['t1']],
     ['done · unseen', 'ok', []],
     ['working', 'info', ['t2']],
-    ['idle', null, ['t4', 't3']], // 手が空いてから短い順。t3 は hc では done だが、GUI が idle と言うのでそちらを採る
+    ['idle', null, ['t4', 't3']],
     ['unknown', 'dim', []],
   ], 'シェルだけの端末（t5）と終わった端末（t6）は出さない');
 
@@ -28,7 +28,6 @@ test('herdr: 端末が agent の item になる（節・並び・タイトル・
   const t4 = agents.sections[3].items[0];
   assert.deepEqual([t4.name, t4.title], ['notes', 'claude'], 'タイトルも、space と違う場所の名前も無い端末は、agent の名前を題にする');
 
-  // paddock.item ラベルの付いた端末は、その item と結ばれる（PR の行に agent の状態が出る）
   const pr = b.groups.find((g) => g.title === 'gh-triage').sections[0].items[0];
   assert.deepEqual(pr.linked.map((l) => [l.rel, l.dir, l.title, l.state, l.tone]), [['works-on', 'in', 'PR #1011 をレビュー', 'working', 'info']]);
 

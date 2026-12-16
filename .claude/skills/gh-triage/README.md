@@ -1,7 +1,7 @@
 # gh-triage
 
 A Claude Code skill that collects GitHub review requests, your own PRs and mentions, decides the order to handle them in with a reason and a next action, and puts the result on Paddock.
-For PRs you should review, a subagent writes "summary of the change, risk points, review weight" into a cache, and it opens from the Paddock row. It assumes a scheduled run every hour and re-judges every active item as of that moment each time (no comparison with the previous run). The chat reply is only a few lines.
+For PRs you should review, a subagent writes "summary of the change, risk points, review weight" into a cache, and it opens from the Paddock row.
 
 ```
 gh-triage/
@@ -19,9 +19,10 @@ gh-triage/
 └── evals/                       # test cases in the claude plugin eval format
 ```
 
-## How it connects to Paddock
+## The cache directory
 
-This skill and Paddock are connected only by the files in the cache directory. The scripts send nothing to Paddock (there is no way to write items from outside Paddock). It works even when the network from the container to the host is closed.
+This skill and Paddock share only the files in the cache directory. Which files go each way is in `<paddock>/docs/gh-triage.md`.
+The scripts do not use Paddock's code, so the skill still works when copied elsewhere (into a plugin, for example).
 
 `cacheDir` in `lib.mjs` decides the cache directory:
 
@@ -32,19 +33,8 @@ This skill and Paddock are connected only by the files in the cache directory. T
 | unset, outside Claude Code (terminal, cron) | `~/.cache/gh-triage` |
 
 "The directory where Claude Code was started" is the working directory of the Claude Code process itself (`/proc/$CLAUDE_PID/cwd`). Unlike Bash's working directory, it does not move when you `cd` along the way.
-If `CLAUDE_PID` or `/proc` is missing (macOS, for example), the directory the script was run from is used instead (if you have `cd`'d, that is where it ends up).
-When run in a container, what is shared with the host is usually the start directory, not home. Anything written to home is invisible to Paddock on the host.
-
-- **skill → Paddock**: the scripts write `state/last.json`, `state/plan.json` and `pre-review/`. The gh-triage connector inside Paddock (`<paddock>/connectors/gh-triage/index.mjs`; it owns how rows are built) reads them every 5 seconds and turns them into rows.
-  Write `"connectors": { "gh-triage": { "cache": "<path to the cache directory as seen from Paddock>" } }` in Paddock's config. If the skill runs in a container, put the cache directory in a folder shared with the host.
-- **Paddock → skill**: every time it reads, the connector writes a receipt to `state/paddock.json` (`generated_at`: which collection it has read up to; `muted`: PRs muted on the page).
-  `collect.mjs` makes `muted` quiet together with `mute.txt`, and `plan.mjs save` prints one line to stderr (in Japanese) saying whether Paddock has read this collection or has not yet (with the reason).
-
-The scripts do not use Paddock's code, so the skill alone still works when copied elsewhere (into a plugin, for example).
-Settings for how rows are built (`review` and so on; listed in the comment at the top of the connector) go in `connectors.gh-triage` in Paddock's config.
-
-Previously, when a destination was passed in environment variables (`PADDOCK_SOCKET` / `PADDOCK_URL` and `PADDOCK_TOKEN`, `PADDOCK_HOME`), the scripts put the items into Paddock themselves. Paddock removed the ways to write items from outside, so this was removed too (2026-12-16).
-Even if those environment variables are still set, the scripts send nothing and add nothing to stderr. `config.json` in the cache directory (the row-building settings of that time) is not read either.
+If `CLAUDE_PID` or `/proc` is missing (macOS, for example), the scripts use the directory they were run from.
+In a container, the host usually shares the start directory, not home. Paddock on the host cannot see anything written to home.
 
 ## Usage
 
@@ -74,8 +64,3 @@ Paddock's tests (`<paddock>/test/gh-triage.test.mjs`) verify that the same input
 After changing a script, make `cd <paddock> && make test` pass. When you change the output on purpose, regenerate the recording and write here what changed.
 
 Not in the recording (the tests compare without these): `updated_at` and `requested_at` in the facts (the timestamps themselves).
-
-## Scheduled runs
-
-All state (snapshot, plan, pre-reviews) is in the cache directory, and Paddock reads it from there.
-It can be started by a local `/loop 1h /gh-triage`, a cloud scheduled run, or cron; pointing at the same cache directory makes it show on Paddock.

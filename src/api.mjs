@@ -1,11 +1,3 @@
-// HTTP の入口。相手にするのは、この Paddock のページ（画面）だけ。やることは「ページからの要求か確かめる」「commands / board の関数に渡す」だけ。
-//
-// HTTP から item は書けない。item を入れるのは、この Paddock の中で動く connector だけ（src/connectors.mjs。関数を直接呼ぶ）。
-// 以前あった、外から書く口（token つきの HTTP と Unix socket）は閉じた。Paddock の外で集めたものは、ファイルに書いて
-// connector に読ませる（docs/connector.md の「Paddock の外で集めたものを入れる」）。
-// ページにできるのは、読む・ユーザーの状態（済み・後で・見ない）を変える・操作を起こす、の 3 つ。
-// ページかどうかはヘッダーで見分けるので、防げるのはブラウザの中の別のページまで。TCP のポートに届くプロセスはページのふりができる
-// （docs/DESIGN.md の「操作」）。それでも item は書けない。
 import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -41,7 +33,6 @@ export function createApi({ store, ingest, commands, config, boot, platform = pr
     return config.allowHosts.includes(name);
   };
 
-  /** この Paddock のページからの要求か。 */
   function fromPage(req) {
     if (!hostOk(req.headers.host)) return false;
     if (req.method === 'GET') return true;
@@ -64,7 +55,6 @@ export function createApi({ store, ingest, commands, config, boot, platform = pr
     catch (e) { throw new BadRequest('本文が JSON として読めない: ' + e.message); }
   }
 
-  // ブラウザで開く。開けるのは設定で許した行き先だけ。macOS では `open` に任せ、他ではページ側で開かせる
   async function openUrl(raw) {
     let u;
     try { u = new URL(raw ?? ''); } catch { throw new BadRequest('URL が不正: ' + raw); }
@@ -75,7 +65,6 @@ export function createApi({ store, ingest, commands, config, boot, platform = pr
     return { ok: true };
   }
 
-  // 以前の書き込み口（token つきの HTTP）に送ってきた相手に返す理由。古い設定のまま動いているものが、何が起きたか分かるように
   const CLOSED = '外から item を書く口は閉じた（item を入れるのは Paddock の中の connector だけ。外で集めたものはファイルに書いて connector に読ませる。docs/connector.md）';
 
   async function route(req, url) {
@@ -86,7 +75,6 @@ export function createApi({ store, ingest, commands, config, boot, platform = pr
 
     if (p === '/api/v1/board' && m === 'GET') {
       const all = url.searchParams.get('all') === '1';
-      // 画面は rev と boot が同じなら取り直さない。boot が変わる = Paddock が作り直された（ページも読み直す）
       if (url.searchParams.get('rev') === String(store.rev()) && url.searchParams.get('boot') === String(boot)) return { status: 304 };
       return buildBoard(store, { now: Date.now(), all, boot });
     }
@@ -110,7 +98,6 @@ export function createApi({ store, ingest, commands, config, boot, platform = pr
       const b = await body(req);
       return commands.runSourceAction(x[1], x[2], { values: b.values, confirmed: b.confirmed === true });
     }
-    // source の下にあった口（snapshot・items・commands …）は、item を書く・読むためのものだった。ページからも使えない
     if (p.startsWith('/api/v1/sources/')) throw new Forbidden(CLOSED);
     throw new NotFound(`${m} ${p}`);
   }
@@ -119,7 +106,6 @@ export function createApi({ store, ingest, commands, config, boot, platform = pr
     const send = (code, type, payload) => { res.writeHead(code, { 'content-type': type + '; charset=utf-8', 'cache-control': 'no-store' }); res.end(payload); };
     const json = (code, obj) => send(code, 'application/json', JSON.stringify(obj));
     try {
-      // token を付けてきた相手は、以前の書き込み口を使おうとしている。token は見ない（もう無い）が、閉じたことは伝える
       if (!fromPage(req)) return json(403, { error: req.headers.authorization ? CLOSED : 'forbidden' });
       const url = new URL(req.url, 'http://localhost');
       if (!url.pathname.startsWith('/api/')) {

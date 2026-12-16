@@ -1,4 +1,3 @@
-// Paddock を組み立てる: DB、書き込みの層、操作、画面のための HTTP、connector、定期の掃除。
 import http from 'node:http';
 import { mkdirSync } from 'node:fs';
 import { Store } from './store.mjs';
@@ -10,16 +9,14 @@ import { startConnectors } from './connectors.mjs';
 const MINUTE = 60_000;
 
 export async function createPaddock(config, { log = console.error, connectors = true, apiOptions = {} } = {}) {
-  mkdirSync(config.dataDir, { recursive: true, mode: 0o700 }); // DB には PR の題名なども入る。持ち主だけが入れるフォルダにする
+  mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
   const store = new Store(config.dbFile);
   const ingest = createIngest(store);
   const commands = createCommands(store);
   const boot = Date.now();
   let host = { running: [], stop() {} };
-  // HTTP で待ち受けるのは画面のためだけ。item を入れるのは、下で起動する connector（この同じプロセスの中）だけ
   const server = http.createServer(createApi({ store, ingest, commands, config, boot, ...apiOptions }));
 
-  // 期限の来た「後で」を戻す（毎分）。古いものの掃除とバックアップ（起動時と 6 時間ごと。バックアップは 1 日 1 つ）
   const timers = [
     setInterval(() => { if (store.unsnooze(Date.now())) store.bump(); }, MINUTE),
     setInterval(housekeeping, 360 * MINUTE),

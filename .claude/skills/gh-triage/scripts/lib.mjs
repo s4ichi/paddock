@@ -1,5 +1,4 @@
-// gh-triage skill の各コマンド（collect / plan / pre-review / digest）が共用する小物。
-// Paddock のコードは使わない（Paddock には何も送らない。置き場に書くだけ）。だから skill だけを別の場所へ写しても動く。
+// Paddock のコードは import しない。skill だけを別の場所へ写しても動くように。
 import { execFile } from 'node:child_process';
 import { readlinkSync } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
@@ -28,9 +27,9 @@ export function startDir(env = process.env, cwd = process.cwd()) {
 export const cacheDir = (env = process.env, cwd = process.cwd()) =>
   env.GH_TRIAGE_CACHE || path.join(startDir(env, cwd) ?? os.homedir(), '.cache', 'gh-triage');
 
-export class Fail extends Error {} // 使い方や入力の誤り。メッセージだけ出して終了コード 1
+export class Fail extends Error {}
 
-/** gh を実行して標準出力を返す。固まることがある（通信断）ので時間を切る。 */
+/** gh は通信断で固まることがあるので時間を切る。 */
 export function gh(args, { input, timeout = 60_000 } = {}) {
   return new Promise((resolve, reject) => {
     const child = execFile('gh', args, { maxBuffer: 256 << 20, timeout }, (err, stdout, stderr) => {
@@ -46,14 +45,12 @@ export function gh(args, { input, timeout = 60_000 } = {}) {
 export const readJson = async (file) => JSON.parse(await readFile(file, 'utf8'));
 export const readJsonOr = async (file, fallback) => { try { return await readJson(file); } catch (e) { if (e.code === 'ENOENT') return fallback; throw e; } };
 
-/** 読む側（Paddock）が書きかけを見ないよう、別名で書いてから置き換える。 */
 export async function writeAtomic(file, text) {
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file + '.tmp', text);
   await rename(file + '.tmp', file);
 }
 
-/** 秒までの時刻（2026-12-14T09:03:25+00:00 の形）。収集の generated_at と plan の based_on を突き合わせるので、形を 1 つにそろえる。 */
 export const isoSeconds = (ms) => new Date(ms).toISOString().slice(0, 19) + '+00:00';
 
 /** 空白をまとめ、文字（コードポイント）で数えて切る（絵文字を途中で割らない）。 */
@@ -63,17 +60,12 @@ export function squash(body, max) {
   return chars.length <= max ? s : chars.slice(0, max - 1).join('') + '…';
 }
 
-/** OWNER/REPO#N か PR の URL を { owner, repo, number } に。 */
 export function parsePr(spec) {
   const m = /^(?:https:\/\/github\.com\/)?([^/#\s]+)\/([^/#\s]+?)(?:\/pull\/|#)(\d+)$/.exec(String(spec).trim());
   if (!m) throw new Fail(`PR の指定が読めない: ${spec}（OWNER/REPO#N か PR の URL で書く）`);
   return { owner: m[1], repo: m[2], number: Number(m[3]) };
 }
 
-/**
- * 小さな引数読み。spec は { 名前: Number | String | Boolean | [String] }（[String] は繰り返せる）。
- * --page-size は pageSize として返す。知らない --flag は誤りにする。
- */
 export function parseFlags(argv, spec) {
   const flags = {}, rest = [];
   const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
@@ -93,7 +85,6 @@ export function parseFlags(argv, spec) {
   return { flags, rest };
 }
 
-/** 同時に limit 個まで実行する map（結果は入力の順）。 */
 export async function mapLimit(list, limit, fn) {
   const out = new Array(list.length);
   let next = 0;
@@ -102,21 +93,11 @@ export async function mapLimit(list, limit, fn) {
   return out;
 }
 
-/**
- * Paddock へ届く道は、置き場のファイルだけ（README の「Paddock とのつながり」）。スクリプトは置き場に書くだけで、Paddock には何も送らない
- * （Paddock の外から書く口は無い）。Paddock（の gh-triage connector）が置き場を数秒おきに読んで行にし、読んだ控えを state/paddock.json に書く:
- *   { read_at, generated_at: 読んだ収集（last.json の generated_at）, muted: 画面で「見ない」にされた PR の key }
- * 控えが無ければ null（Paddock がこの置き場をまだ読んでいない）。
- */
 export async function paddockReceipt(cache) {
   const r = await readJsonOr(path.join(cache, 'state', 'paddock.json'), null).catch(() => null);
   return r && typeof r === 'object' ? { ...r, muted: Array.isArray(r.muted) ? r.muted.map(String) : [] } : null;
 }
 
-/**
- * コマンドの入口。そのファイルが直接実行されたときだけ動かす（テストなどから import されたときは何もしない）。
- * Fail はメッセージだけ、それ以外はスタックも出す。
- */
 export function main(metaUrl, fn) {
   if (!process.argv[1] || metaUrl !== pathToFileURL(process.argv[1]).href) return;
   fn(process.argv.slice(2)).catch((e) => {

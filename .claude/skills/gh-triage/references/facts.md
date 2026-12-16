@@ -52,7 +52,5 @@ A mention of you (`pinged`) counts when what follows `@login` is not an alphanum
 - `state/last.json` … the latest snapshot (with scope and summary). The facts Paddock draws
 - `state/plan.json` … Claude's plan (written by `plan.mjs save`; `based_on` is the `generated_at` of the last.json it corresponds to). The per-PR order, urgency, label, why and next action Paddock draws
 - `pre-review/<owner>/<repo>/<n>/<sha>.md` + `meta.json` … pre-reviews
-- `mute.txt` … PRs decided not to look at (one per line: `OWNER/REPO#N` or the PR URL; what follows a `#` is a comment)
+- `mute.txt` … PRs decided not to look at (one per line: `OWNER/REPO#N` or the PR URL; what follows ` #`, a space and a hash, is a comment)
 - `state/paddock.json` … the receipt Paddock writes (the skill only reads it). `generated_at`: the collection Paddock has read; `muted`: PRs muted on the page; `read_at`: when the content last changed. If it does not exist, Paddock has not read this cache directory yet
-
-Even if the way scheduled runs are started changes, sharing this location carries the state over, and it shows on Paddock too.

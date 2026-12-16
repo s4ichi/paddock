@@ -1,5 +1,3 @@
-// 詳細（details）用の小さな Markdown 描画。見出し・入れ子のリスト（字下げした継続行は同じ項目の中で改行）・段落・
-// コードブロック・インラインコード・太字・http(s) のリンクだけ。文字は全部 esc を通してからタグを足す。
 export function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 }
@@ -40,7 +38,7 @@ export function md(src) {
       continue;
     }
     const lead = /^\s*/.exec(line)[0].length;
-    if (lists.length && lead > 0) { // 項目の継続行。入れ子のリストが閉じた直後なら改行は足さない
+    if (lists.length && lead > 0) {
       closeLists(lead - 1);
       out.push((/<\/[uo]l>$/.test(out[out.length - 1]) ? '' : '<br>') + inline(line.trim()));
       continue;

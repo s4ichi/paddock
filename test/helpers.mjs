@@ -6,25 +6,19 @@ import { loadConfig } from '../src/config.mjs';
 import { createPaddock } from '../src/server.mjs';
 import { localClient } from '../src/connectors.mjs';
 
-/** 要求を 1 つ送る。Host などのヘッダーを自由に付けたいので fetch は使わない。 */
+/** fetch では Host ヘッダーを変えられないので http.request で送る。 */
 export const send = (url, method, pathname, { headers = {}, body } = {}) => new Promise((resolve, reject) => {
   const opts = { method, headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...headers } };
   const r = http.request(url + pathname, opts, (res) => {
     let text = '';
     res.setEncoding('utf8');
     res.on('data', (c) => { text += c; });
-    res.on('end', () => { let json = null; try { json = JSON.parse(text); } catch { /* 本文なし */ } resolve({ status: res.statusCode, json, text }); });
+    res.on('end', () => { let json = null; try { json = JSON.parse(text); } catch {} resolve({ status: res.statusCode, json, text }); });
   });
   r.on('error', reject);
   r.end(body === undefined ? undefined : JSON.stringify(body));
 });
 
-/**
- * 一時フォルダに DB を作って Paddock を起動する。opened には「開く」に渡された URL がたまる。
- *   req    … HTTP の要求をそのまま送る（ヘッダーは自分で付ける）
- *   ui     … 画面と同じヘッダーで送る
- *   client … connector が受け取る ctx.paddock と同じもの。テストが item を入れるのに使う（HTTP に item を書く口は無い）
- */
 export async function startPaddock(t, { connectors = {}, log = () => {} } = {}) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'paddock-test-'));
   const config = { ...loadConfig({ data: dir, port: 0, env: { PADDOCK_CONFIG: path.join(dir, 'none.json') } }), connectors };

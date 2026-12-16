@@ -30,11 +30,12 @@ Without a config file the defaults apply and no connector runs.
 | `open.schemes` | none | Other URL schemes that "open" may hand over, written like `"logseq:"` |
 | `connectors` | none | The connectors to run, each with its settings. Only the connectors listed here put items in |
 
-`socket` and `tokenFile` from earlier versions are ignored; startup prints a one-line notice when they are present.
+Paddock ignores the keys `socket` and `tokenFile`. When either is present, startup prints one line saying so.
 
 ## Connector settings
 
 Each connector reads its settings from `connectors.<name>`. An empty object (`{}`) runs it with the defaults.
+This page is the one list of connector settings. When a connector gains a setting, add it here.
 
 ### herdr
 
@@ -43,6 +44,7 @@ Each connector reads its settings from `connectors.<name>`. An empty object (`{}
 | `intervalSec` | 3 | Seconds between refreshes |
 | `launch.template` / `launch.cwd` | none | Initial values of the "new session" form |
 | `launch.templates` | any | Template names that may be started |
+| `git` | `true` | `false` stops reading the git branch of each terminal's working directory (shown in the details) |
 | `hcSnapshot` / `appSnapshot` | none | JSON files to read instead of running `hc ls --json` / `herdr-app ls` (for trying it out) |
 
 ### gh-triage

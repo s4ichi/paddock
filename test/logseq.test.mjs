@@ -10,7 +10,6 @@ import { startPaddock, until } from './helpers.mjs';
 const fx = (f) => path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', f);
 const local = (y, m, d, h = 0, min = 0) => new Date(y, m - 1, d, h, min).getTime();
 
-// フィクスチャのグラフを一時フォルダに写す（ファイルを書き換えて「消えたら消える」を見るため）
 function copyGraph(t) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'paddock-logseq-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -28,10 +27,10 @@ test('logseq: marker の付いたブロックが節ごとに並ぶ（隠すも�
   assert.deepEqual(g.sections.map((s) => [s.id, s.title, s.items.map((i) => [i.name, i.title])]), [
     ['doing', '進行中', [['2026-12-14', '定期チェック'], ['2026-12-10', 'Paddock の Logseq connector を書く']]],
     ['todo', 'やること', [
-      ['2026-12-10', 'api の Timeout 修正をレビューする'], // 期限 12-12（日付のある物が先）
-      ['2026-12-14', '経費精算'],                               // 予定 12-14
-      ['area/infra', 'terraform の lock を更新する #infra'],   // area___infra.md は名前空間 area/infra。ページは名前順
-      ['Project Alpha', '設計書を書く'],                         // title:: のページ名。同じ本文が 2 つ
+      ['2026-12-10', 'api の Timeout 修正をレビューする'],
+      ['2026-12-14', '経費精算'],
+      ['area/infra', 'terraform の lock を更新する #infra'],
+      ['Project Alpha', '設計書を書く'],
       ['Project Alpha', '設計書を書く'],
       ['Templates', 'テンプレートの外の TODO'],
     ]],
@@ -60,7 +59,6 @@ test('logseq: marker の付いたブロックが節ごとに並ぶ（隠すも�
 test('logseq: 情報源から消えたブロックは行も消え、marker を変えても同じ key のまま節が移る', async (t) => {
   const graph = copyGraph(t);
   const p = await startPaddock(t, { connectors: { logseq: { path: graph, intervalSec: 0.05 } } });
-  // 一覧の行には section が無いので、節からたどる。?all=1 で hidden も含める
   const keysOf = async () => (await p.board('?all=1')).groups.flatMap((g) => g.sections.filter((s) => s.source === 'logseq').flatMap((s) => s.items.map((i) => [i.key, s.id])));
   const before = await until(async () => { const k = await keysOf(); return k.length && k; });
   const infra = before.find(([k]) => k.startsWith('pages/area___infra.md#'));

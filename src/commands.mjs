@@ -1,8 +1,3 @@
-// Paddock から外へ作用する操作（command）。type は「実行する connector の source 名.操作名」（herdr.focus など）。
-// 実行するのは、この Paddock の中で動いている connector が登録した関数。その場で実行し、結果を返す。
-// 登録が無い操作（その connector が設定に無い・起動できなかった）は、待たせずに失敗にする。
-// 何を実行するか（type と params）は item / source に connector が書いた action から取る。画面が送れるのは
-// 「どの action か」と、action が fields で宣言した入力値だけ。
 import { ValidationError } from '../sdk/schema.mjs';
 import { NotFound } from './ingest.mjs';
 
@@ -12,11 +7,10 @@ export class NeedsConfirm extends Error {
   constructor(preview) { super('実行前の確認が要る'); this.name = 'NeedsConfirm'; this.preview = preview; }
 }
 
-// 実行する側に渡す「どの item からの操作か」
 const itemRef = (i) => (i ? { id: i.id, source: i.source, key: i.key, title: i.body.title, url: i.body.url ?? null } : null);
 
 export function createCommands(store, { now = Date.now } = {}) {
-  const handlers = new Map(); // type -> { run, confirm, timeoutMs }
+  const handlers = new Map();
 
   function resolve(action, values = {}) {
     const params = { ...(action.params ?? {}) };
@@ -36,12 +30,11 @@ export function createCommands(store, { now = Date.now } = {}) {
     const handler = handlers.get(action.type);
     const executor = action.type.split('.')[0];
     const t = now();
-    if (!handler) { // 実行できないものに、確認は求めない
+    if (!handler) {
       const id = store.createCommand({ executor, type: action.type, params, item_id: item?.id, status: 'running' }, t);
       store.finishCommand(id, { ok: false, error: `${action.type} を実行する connector（${executor}）が、この Paddock で動いていない（設定の connectors に ${executor} があるか、起動に失敗していないかを見る）` }, t);
       return store.command(id);
     }
-    // 確認が要るかは、action の申告と実行側の申告のどちらかで決まる（item を書いた connector が confirm を外しても、実行側が要ると言えば要る）
     if ((action.confirm || handler.confirm) && !confirmed) throw new NeedsConfirm({ label: action.label, type: action.type, params });
     const id = store.createCommand({ executor, type: action.type, params, item_id: item?.id, status: 'running' }, t);
     let timer;
@@ -59,11 +52,9 @@ export function createCommands(store, { now = Date.now } = {}) {
   }
 
   return {
-    /** connector の実行関数を登録する。confirm: true なら必ず画面で確認してから走る。timeoutMs を過ぎたら失敗にする（既定 30 秒）。 */
     register(type, fn, { confirm = false, timeoutMs } = {}) { handlers.set(type, { run: fn, confirm, timeoutMs }); },
     handles(type) { return handlers.has(type); },
 
-    /** item に付いた action を実行する。 */
     runItemAction(itemId, actionId, opts = {}) {
       const item = store.itemById(itemId);
       if (!item || item.gone_at != null) throw new NotFound(`item ${itemId}`);
@@ -71,7 +62,6 @@ export function createCommands(store, { now = Date.now } = {}) {
       if (!action) throw new NotFound(`item ${itemId} の action ${actionId}`);
       return run(action, { ...opts, item: itemRef(item) });
     },
-    /** source 全体への action（新しいセッションを起こす、など）を実行する。 */
     runSourceAction(source, actionId, opts = {}) {
       const action = (store.source(source)?.actions ?? []).find((a) => a.id === actionId);
       if (!action) throw new NotFound(`${source} の action ${actionId}`);
