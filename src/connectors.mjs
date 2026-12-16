@@ -19,7 +19,7 @@ export function localClient(source, { ingest }) {
   };
 }
 
-export async function startConnectors({ config, ingest, commands, log = console.error }) {
+export async function startConnectors({ config, ingest, commands, log }) {
   const running = [];
   for (const [name, cfg] of Object.entries(config.connectors ?? {})) {
     if (cfg?.enabled === false) continue;
@@ -32,9 +32,9 @@ export async function startConnectors({ config, ingest, commands, log = console.
       const r = await startConnector(def, { paddock, config: own, log });
       for (const [cmd, c] of Object.entries(commandsOf(def))) commands.register(`${def.source}.${cmd}`, (params, meta) => c.run(params, r.ctx, meta), { confirm: c.confirm, timeoutMs: c.timeoutSec ? c.timeoutSec * 1000 : undefined });
       running.push(r);
-      log(`[paddock] started connector ${name} (source: ${def.source})`);
+      log('info', 'paddock', `started connector ${name} (source: ${def.source})`);
     } catch (e) {
-      log(`[paddock] cannot start connector ${name} (${file}): ${e?.message ?? e}`);
+      log('error', 'paddock', `cannot start connector ${name} (${file}): ${e?.message ?? e}`);
       try { ingest.status(def?.source ?? name, { ok: false, error: 'Cannot start: ' + (e?.message ?? e) }); } catch {}
     }
   }

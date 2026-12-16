@@ -5,17 +5,18 @@ import { createIngest } from './ingest.mjs';
 import { createCommands } from './commands.mjs';
 import { createApi } from './api.mjs';
 import { startConnectors } from './connectors.mjs';
+import { createLog } from './log.mjs';
 
 const MINUTE = 60_000;
 
-export async function createPaddock(config, { log = console.error, connectors = true, apiOptions = {} } = {}) {
+export async function createPaddock(config, { log = createLog(), connectors = true, apiOptions = {} } = {}) {
   mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
   const store = new Store(config.dbFile);
   const ingest = createIngest(store);
   const commands = createCommands(store);
   const boot = Date.now();
   let host = { running: [], stop() {} };
-  const server = http.createServer(createApi({ store, ingest, commands, config, boot, ...apiOptions }));
+  const server = http.createServer(createApi({ store, ingest, commands, config, boot, log, ...apiOptions }));
 
   const timers = [
     setInterval(() => { if (store.unsnooze(Date.now())) store.bump(); }, MINUTE),
@@ -27,15 +28,15 @@ export async function createPaddock(config, { log = console.error, connectors = 
       const purged = store.purge(Date.now());
       if (purged.items) store.bump();
       const file = store.backup(config.backupDir, Date.now());
-      if (file) log(`[paddock] backup: ${file}`);
-    } catch (e) { log(`[paddock] cleanup or backup failed: ${e.message}`); }
+      if (file) log('info', 'paddock', `backup: ${file}`);
+    } catch (e) { log('error', 'paddock', `cleanup or backup failed: ${e.message}`); }
   }
   housekeeping();
 
   if (connectors) host = await startConnectors({ config, ingest, commands, log });
 
   return {
-    store, ingest, commands, server, boot, connectors: host,
+    store, ingest, commands, server, boot, log, connectors: host,
     listen() {
       return new Promise((resolve, reject) => {
         server.once('error', reject);
