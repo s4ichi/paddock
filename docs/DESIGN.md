@@ -35,6 +35,7 @@ Information has two owners.
 
 Paddock keeps no diff against the previous state and sends no notifications.
 Instead, a connector sets `revision` to a value that changes when the content moves, and an item marked done or snoozed comes back to the list when that value changes.
+Undo (⌘Z on the page) is the page's memory of the changes it made since it loaded, and nothing about it is stored.
 
 ## Data (SQLite)
 

@@ -7,6 +7,39 @@ import { startPaddock, until } from './helpers.mjs';
 
 const UI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'ui');
 
+/** 本物の ui/app.js を偽の DOM で Paddock (p) につなぐ。読み込みは test ごとに別の写しなので、画面の状態は test をまたがない。 */
+async function openPage(t, p) {
+  const els = {};
+  const el = (id) => (els[id] ??= { id, innerHTML: '', hidden: true, value: '', offsetHeight: 40, focus() {} });
+  const listeners = {};
+  const intervals = [];
+  const timers = [];
+  const real = { setTimeout: globalThis.setTimeout, setInterval: globalThis.setInterval, fetch: globalThis.fetch };
+  const rowEls = () => [...el('main').innerHTML.matchAll(/<div class="row[^"]*" data-id="(\d+)"/g)].map((m) => ({ dataset: { id: m[1] }, getBoundingClientRect: () => ({ top: 100, bottom: 120 }) }));
+  Object.assign(globalThis, {
+    document: {
+      getElementById: el, addEventListener: (type, fn) => { listeners[type] = fn; },
+      querySelectorAll: () => rowEls(),
+      querySelector: () => ({ getBoundingClientRect: () => ({ top: 100, bottom: 120 }) }),
+    },
+    window: { innerHeight: 800, scrollTo() {}, scrollBy() {}, open() {} },
+    location: { reload() {} },
+    fetch: (pathname, opts) => real.fetch(p.url + pathname, opts),
+    setInterval: (fn) => { intervals.push(fn); return 0; },
+    setTimeout: (...a) => { const h = real.setTimeout(...a).unref(); timers.push(h); return h; },
+  });
+  t.after(() => { timers.forEach(clearTimeout); Object.assign(globalThis, real); });
+
+  const copy = path.join(p.dir, 'app.test.mjs');
+  writeFileSync(copy, readFileSync(path.join(UI, 'app.js'), 'utf8').replace("'/md.js'", JSON.stringify(pathToFileURL(path.join(UI, 'md.js')).href)));
+  await import(pathToFileURL(copy).href);
+  return {
+    el, main: () => el('main').innerHTML, head: () => el('head').innerHTML, over: () => el('overlay').innerHTML,
+    key: (k, mod = {}) => listeners.keydown({ key: k, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, preventDefault() {}, target: { tagName: 'BODY' }, ...mod }),
+    poll: () => intervals[0](),
+  };
+}
+
 test('画面: 描く・選ぶ・詳細を開く・済みにする・隠したものを出す・操作を確認して実行する', async (t) => {
   const p = await startPaddock(t);
   const ran = [];
@@ -24,33 +57,7 @@ test('画面: 描く・選ぶ・詳細を開く・済みにする・隠したも
       { key: 'c', section: 'review', title: 'bot の依頼', hidden: 'bot_author' },
     ],
   });
-
-  const els = {};
-  const el = (id) => (els[id] ??= { id, innerHTML: '', hidden: true, value: '', offsetHeight: 40, focus() {} });
-  const listeners = {};
-  const intervals = [];
-  const real = { setTimeout: globalThis.setTimeout, setInterval: globalThis.setInterval, fetch: globalThis.fetch };
-  const rowEls = () => [...el('main').innerHTML.matchAll(/<div class="row[^"]*" data-id="(\d+)"/g)].map((m) => ({ dataset: { id: m[1] }, getBoundingClientRect: () => ({ top: 100, bottom: 120 }) }));
-  Object.assign(globalThis, {
-    document: {
-      getElementById: el, addEventListener: (type, fn) => { listeners[type] = fn; },
-      querySelectorAll: () => rowEls(),
-      querySelector: () => ({ getBoundingClientRect: () => ({ top: 100, bottom: 120 }) }),
-    },
-    window: { innerHeight: 800, scrollTo() {}, scrollBy() {}, open() {} },
-    location: { reload() {} },
-    fetch: (pathname, opts) => real.fetch(p.url + pathname, opts),
-    setInterval: (fn) => { intervals.push(fn); return 0; },
-    setTimeout: (fn, ms) => real.setTimeout(fn, ms).unref(),
-  });
-  t.after(() => Object.assign(globalThis, real));
-
-  const copy = path.join(p.dir, 'app.test.mjs');
-  writeFileSync(copy, readFileSync(path.join(UI, 'app.js'), 'utf8').replace("'/md.js'", JSON.stringify(pathToFileURL(path.join(UI, 'md.js')).href)));
-  await import(pathToFileURL(copy).href);
-  const main = () => el('main').innerHTML, head = () => el('head').innerHTML, over = () => el('overlay').innerHTML;
-  const key = (k, mod = {}) => listeners.keydown({ key: k, ctrlKey: false, metaKey: false, altKey: false, preventDefault() {}, target: { tagName: 'BODY' }, ...mod });
-  const poll = () => intervals[0]();
+  const { el, main, head, over, key, poll } = await openPage(t, p);
 
   await until(() => main().includes('api#1011'));
   assert.match(main(), /<h1>Pull requests<\/h1>/);
@@ -100,4 +107,93 @@ test('画面: 描く・選ぶ・詳細を開く・済みにする・隠したも
   key('u');
   await until(async () => { await poll(); return !/<span class="tag dim">Done<\/span>/.test(main()); });
   assert.deepEqual((await client.items()).map((i) => [i.key, i.user.status]), [['a', 'open'], ['b', 'open'], ['c', 'open']]);
+});
+
+test('画面: ⌘Z / Ctrl+Z で最後の変更を一つずつ取り消す', async (t) => {
+  const p = await startPaddock(t);
+  const client = p.client('src');
+  await client.snapshot({
+    source: { title: 'TODO' },
+    sections: [{ id: 'todo', title: 'やること' }],
+    items: ['alpha', 'bravo', 'charlie'].map((name) => ({ key: name, section: 'todo', name, title: name + ' を片付ける' })),
+  });
+  const { el, main, head, over, key } = await openPage(t, p);
+  const users = async () => Object.fromEntries((await client.items()).map((i) => [i.key, i.user]));
+  const shown = (name) => main().includes(`<span class="name">${name}</span>`);
+  const selected = (name) => new RegExp(`<div class="row sel[^"]*" data-id="\\d+"><span class="dot [^"]*"></span><span class="name">${name}<`).test(main());
+  const cmdZ = (mod = { metaKey: true }) => key('z', mod);
+
+  await until(() => shown('charlie'));
+  key('j');
+  assert.ok(selected('alpha'));
+
+  key('m');
+  await until(() => !shown('alpha'));
+  cmdZ();
+  await until(() => head().includes('alpha: Undone (Muted)'));
+  assert.ok(selected('alpha'), '戻した行が選ばれている');
+  assert.equal((await users()).alpha.status, 'open');
+
+  key('d');
+  await until(() => !shown('alpha') && selected('bravo'));
+  key('m');
+  await until(() => !shown('bravo') && selected('charlie'));
+  cmdZ();
+  await until(() => head().includes('bravo: Undone (Muted)'));
+  assert.ok(selected('bravo') && !shown('alpha'), '新しい変更から戻る');
+  assert.deepEqual([(await users()).alpha.status, (await users()).bravo.status], ['done', 'open']);
+  cmdZ({ ctrlKey: true });
+  await until(() => head().includes('alpha: Undone (Marked done)'));
+  assert.ok(selected('alpha'), 'Ctrl+Z も ⌘Z と同じ');
+  assert.equal((await users()).alpha.status, 'open');
+
+  const before = await users();
+  cmdZ();
+  await until(() => head().includes('Nothing to undo'));
+  assert.deepEqual(await users(), before, '取り消すものがなければ何も変えない');
+
+  key('H');
+  await until(() => head().includes('Showing hidden'));
+  key('s');
+  await until(() => head().includes('alpha: Snoozed for 3 hours'));
+  const snoozed = (await users()).alpha;
+  assert.equal(snoozed.status, 'snoozed');
+  key('m');
+  await until(() => head().includes('alpha: Muted'));
+  assert.equal((await users()).alpha.status, 'muted');
+  cmdZ();
+  await until(() => head().includes('alpha: Undone (Muted)'));
+  assert.deepEqual([(await users()).alpha.status, (await users()).alpha.snooze_until], ['snoozed', snoozed.snooze_until], '保留の上の消音を戻すと、保留が同じ時刻で戻る');
+
+  key('p');
+  await until(() => head().includes('alpha: Pinned'));
+  assert.equal((await users()).alpha.pinned, true);
+  cmdZ();
+  await until(() => head().includes('alpha: Undone (Pinned)'));
+  assert.equal((await users()).alpha.pinned, false);
+  assert.equal((await users()).alpha.status, 'snoozed', 'ピンを戻しても状態は変えない');
+  cmdZ();
+  await until(() => head().includes('alpha: Undone (Snoozed for 3 hours)'));
+  assert.equal((await users()).alpha.status, 'open');
+
+  key('p');
+  await until(() => head().includes('alpha: Pinned'));
+  key('e');
+  assert.match(over(), /<textarea id="f-note"/);
+  cmdZ({ metaKey: true, target: { tagName: 'TEXTAREA' } });
+  assert.equal(el('overlay').hidden, false, 'メモの欄の ⌘Z は文字の取り消しのまま');
+  assert.match(over(), /<textarea id="f-note"/);
+  key('Escape');
+  cmdZ();
+  assert.ok(!head().includes('Nothing to undo'), 'メモの欄の ⌘Z では履歴を使っていない');
+  await until(() => head().includes('alpha: Undone (Pinned)'));
+  assert.equal((await users()).alpha.pinned, false);
+
+  key('p');
+  await until(() => head().includes('alpha: Pinned'));
+  key('z');
+  cmdZ();
+  assert.ok(!head().includes('Nothing to undo'), '修飾キーのない z では取り消さない');
+  await until(() => head().includes('alpha: Undone (Pinned)'));
+  assert.equal((await users()).alpha.pinned, false);
 });

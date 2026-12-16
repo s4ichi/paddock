@@ -3,7 +3,7 @@ import { md, esc } from '/md.js';
 const POLL_MS = 2000;
 const HEADERS = { 'x-paddock': '1', 'content-type': 'application/json' };
 const USER_LABEL = { done: 'Done', snoozed: 'Snoozed', muted: 'Muted' };
-const HELP = '↑↓ select · Enter open · C-f details · d done · s snooze · m mute · u restore · p pin · e note · a actions · n new · H hidden';
+const HELP = '↑↓ select · Enter open · C-f details · d done · s snooze · m mute · u restore · ⌘Z undo · p pin · e note · a actions · n new · H hidden';
 
 let board = null;
 let skew = 0;
@@ -13,6 +13,7 @@ let notice = null;
 let overlay = null;
 const open = new Set();
 const details = new Map();
+const undos = [];
 
 const $ = (id) => document.getElementById(id);
 const items = () => (board ? board.groups.flatMap((g) => g.sections.flatMap((s) => s.items)) : []);
@@ -173,11 +174,24 @@ async function openUrl(path, body, url) {
 async function setUser(i, body, label) {
   const r = rows(), n = r.findIndex((e) => Number(e.dataset.id) === i.id);
   const next = r[n + 1] ?? r[n - 1];
+  const prev = Object.fromEntries(Object.keys(body).map((k) => [k, i.user[k]]));
+  if ('status' in body) prev.snooze_until = i.user.snooze_until;
   const res = await post(`/api/v1/items/${i.id}/user`, body);
   if (res.http !== 200) return say('Cannot: ' + (res.body.error ?? res.http), true);
+  undos.push({ id: i.id, name: i.name ?? i.title, label, prev });
   await poll(true);
   if (!selected() && next) sel = Number(next.dataset.id);
   say(`${i.name ?? i.title}: ${label}`);
+}
+async function undo() {
+  const u = undos.pop();
+  if (!u) return say('Nothing to undo');
+  const res = await post(`/api/v1/items/${u.id}/user`, u.prev);
+  if (res.http !== 200) return say('Cannot undo: ' + (res.body.error ?? res.http), true);
+  await poll(true);
+  if (items().some((i) => i.id === u.id)) sel = u.id;
+  say(`${u.name}: Undone (${u.label})`);
+  reveal(document.querySelector('.row.sel'), sel === Number(rows()[0]?.dataset.id));
 }
 function snoozeUntil(tomorrow) {
   if (!tomorrow) return Date.now() + skew + 3 * 3600e3;
@@ -261,6 +275,7 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'n' || e.key === 'p') { e.preventDefault(); return move(e.key === 'n' ? 1 : -1); }
     if (e.key === 'f' && cur) { e.preventDefault(); return toggle(cur.id); }
   }
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key === 'z') { e.preventDefault(); return undo(); }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const keys = {
     ArrowDown: () => move(1), j: () => move(1), ArrowUp: () => move(-1), k: () => move(-1),
