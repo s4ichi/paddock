@@ -13,7 +13,7 @@ The goal is to turn scattered GitHub notifications into a list where what to do 
 - `state/plan.json` … this skill's (Claude's) plan for each PR: urgency, kind of work, why, next action, order (written by `plan.mjs`)
 - `pre-review/` … pre-reviews written by subagents (written by `pre-review.mjs`)
 
-Paddock reads the cache directory every few seconds. The plan and the pre-review open in the row's details on Paddock (C-f). So do not copy the list or the pre-reviews into the chat. The chat reply is just the few lines in step 5.
+Paddock reads the cache directory every few seconds. The plan and the pre-review open in the row's details on Paddock (f). So do not copy the list or the pre-reviews into the chat. The chat reply is just the few lines in step 5.
 
 **Write only per-PR rows.** Do not write board-wide instructions such as "start with A, then B" or a prose "summary" of counts, on Paddock or in the chat (the user decided they are not needed). Paddock shows the quiet counts straight from the facts.
 
@@ -54,7 +54,7 @@ Look at the facts of the items and order them by these principles.
 
 ### 3. Pre-reviews for PRs to review (subagents + cache)
 
-Targets are active review requests whose author is a human, that are not drafts, were requested within 30 days, and are not the author's turn (`pre_review_missing_active` is already filtered by these conditions). Paddock opens what is in the cache (hit / stale) in the row's details (C-f), so for a hit there is nothing to do in this step (read it only when the plan needs it). Have subagents write at most 5 new ones per run (prefer direct requests, new requests, and ones that were pushed to). The format and the instructions for the subagent are in `references/pre-review.md`.
+Targets are active review requests whose author is a human, that are not drafts, were requested within 30 days, and are not the author's turn (`pre_review_missing_active` is already filtered by these conditions). Paddock opens what is in the cache (hit / stale) in the row's details (f), so for a hit there is nothing to do in this step (read it only when the plan needs it). Have subagents write at most 5 new ones per run (prefer direct requests, new requests, and ones that were pushed to). The format and the instructions for the subagent are in `references/pre-review.md`.
 
 1. For the ones you will write this time among `.summary.pre_review_stale` (pushed to) and `pre_review_missing_active`, do not write them yourself even if there is only one: launch **1 PR = 1 subagent**, all in the same turn. The subagent reads the material with `digest.mjs`, writes, saves with `pre-review.mjs save`, and returns only the body. For a stale one, pass the previous path and have it update only the difference.
 2. If a returned body was not saved, save it yourself with `pre-review.mjs save --file`. Do not paste it into the chat.

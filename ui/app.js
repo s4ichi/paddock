@@ -3,7 +3,7 @@ import { md, esc } from '/md.js';
 const POLL_MS = 2000;
 const HEADERS = { 'x-paddock': '1', 'content-type': 'application/json' };
 const USER_LABEL = { done: 'Done', snoozed: 'Snoozed', muted: 'Muted' };
-const HELP = '↑↓ select · Enter open · C-f details · d done · s snooze · m mute · u restore · ⌘Z undo · p pin · e note · a actions · n new · H hidden';
+const HELP = '↑↓ select · Enter open · f details · d done · s snooze · C-m mute · u restore · C-z undo · p pin · e note · a actions · n new · H hidden';
 
 let board = null;
 let skew = 0;
@@ -244,7 +244,7 @@ function showForm(title, fields, submit) {
     + fields.map((f) => `<label for="f-${esc(f.name)}">${esc(f.label)}${f.required ? ' *' : ''}</label>` + (f.multiline
       ? `<textarea id="f-${esc(f.name)}" placeholder="${esc(f.placeholder ?? '')}">${esc(f.value ?? '')}</textarea>`
       : `<input id="f-${esc(f.name)}" value="${esc(f.value ?? '')}" placeholder="${esc(f.placeholder ?? '')}">`)).join('')
-    + '<div class="hint">Enter (⌘/Ctrl + Enter in multiline fields) to continue · Esc to cancel</div></div>';
+    + '<div class="hint">Enter (Ctrl+Enter in multiline fields) to continue · Esc to cancel</div></div>';
   $('overlay').hidden = false;
   $('f-' + fields[0].name).focus();
 }
@@ -259,7 +259,7 @@ function overlayKey(e) {
   if (e.key === 'Escape') { e.preventDefault(); return close(); }
   if (overlay.kind === 'confirm') { if (e.key === 'Enter') { e.preventDefault(); overlay.yes(); } return; }
   if (overlay.kind === 'form') {
-    if (e.key === 'Enter' && (e.target.tagName !== 'TEXTAREA' || e.metaKey || e.ctrlKey)) { e.preventDefault(); overlay.submit(); }
+    if (e.key === 'Enter' && (e.target.tagName !== 'TEXTAREA' || e.ctrlKey)) { e.preventDefault(); overlay.submit(); }
     return;
   }
   const n = overlay.options.length;
@@ -272,21 +272,24 @@ function overlayKey(e) {
 document.addEventListener('keydown', (e) => {
   if (overlay) return overlayKey(e);
   const cur = selected();
-  if (e.ctrlKey && !e.metaKey && !e.altKey) {
-    if (e.key === 'n' || e.key === 'p') { e.preventDefault(); return move(e.key === 'n' ? 1 : -1); }
-    if (e.key === 'f' && cur) { e.preventDefault(); return toggle(cur.id); }
+  if (e.metaKey || e.altKey) return;
+  if (e.ctrlKey) {
+    const ctrl = {
+      n: () => move(1), p: () => move(-1),
+      z: () => !e.shiftKey && undo(),
+      m: () => cur && setUser(cur, { status: 'muted' }, 'Muted'),
+    };
+    if (ctrl[e.key]) { e.preventDefault(); ctrl[e.key](); }
+    return;
   }
-  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key === 'z') { e.preventDefault(); return undo(); }
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
   const keys = {
     ArrowDown: () => move(1), j: () => move(1), ArrowUp: () => move(-1), k: () => move(-1),
     Enter: () => cur && primary(cur),
     o: () => cur?.url && openUrl(`/api/v1/items/${cur.id}/open`, {}, cur.url),
-    l: () => cur && toggle(cur.id),
+    f: () => cur && toggle(cur.id), l: () => cur && toggle(cur.id),
     d: () => cur && setUser(cur, { status: 'done' }, 'Marked done'),
     s: () => cur && setUser(cur, { status: 'snoozed', snooze_until: snoozeUntil(false) }, 'Snoozed for 3 hours'),
     S: () => cur && setUser(cur, { status: 'snoozed', snooze_until: snoozeUntil(true) }, 'Snoozed until 9:00 tomorrow'),
-    m: () => cur && setUser(cur, { status: 'muted' }, 'Muted'),
     u: () => cur && setUser(cur, { status: 'open' }, 'Restored'),
     p: () => cur && setUser(cur, { pinned: !cur.user.pinned }, cur.user.pinned ? 'Unpinned' : 'Pinned'),
     e: () => cur && showForm('Note: ' + (cur.name ?? cur.title), [{ name: 'note', label: 'Note (leave empty to remove)', value: cur.user.note ?? '', multiline: true }], (v) => setUser(cur, { note: v.note }, 'Note saved')),
