@@ -14,7 +14,7 @@ the real ones are `connectors/herdr/index.mjs` (reads command output, accepts ac
 | source | The name of one data source (`gh-triage`, `herdr`, `logseq`). Lowercase letters, digits and `_ . -`. One connector owns one source, and every item of that source is written by that connector |
 | item | One row on the page. Has a `key` that does not change within the source |
 | section | A heading that items are listed under. The source declares its own |
-| detail | A Markdown block shown when a row is opened (C-f) |
+| detail | A Markdown block shown when a row is opened (f) |
 | action / command | Something Paddock does to the outside. Write "what can be done" (an action) on an item or a source, and the user triggers it from the page. One triggered run is a command |
 
 There are two owners. **The content of an item belongs to the connector** and is replaced whole on every write. **Done / snoozed / muted / pin / note belong to the user**;
@@ -92,7 +92,7 @@ Sections that name the same `group` are gathered under the same heading even whe
 | `rank` | | Number | Order within the section (smaller is higher). If omitted, array order for `snapshot`, the end for `upsert` |
 | `revision` | | String | Not shown. When the value changes, the user's done / snoozed is cleared and the item returns to the list (below) |
 | `hidden` | | Reason string (`bot_author`) | The row is not shown; only a count per reason is shown |
-| `details` | | Array of `{ name, title, md }` (up to 8; `md` up to 256 KiB) | Blocks opened with C-f |
+| `details` | | Array of `{ name, title, md }` (up to 8; `md` up to 256 KiB) | Blocks opened with f |
 | `actions` | | See below | The list of actions shown with a. For an item without a `url`, the first one is also triggered by Enter (with a `url`, Enter opens it) |
 | `links` | | Array of `{ rel, source, key }` | The other item's name and state show as tags on both rows |
 | `data` | | Any JSON (up to 64 KiB) | Not shown. Paddock does not interpret it. A place for the connector to read back with `items()` |

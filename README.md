@@ -55,10 +55,11 @@ Connectors run inside the Paddock process and are the only way items get in. To 
 |---|---|
 | ↑↓ / j k / C-n C-p | Select a row |
 | Enter | Open the URL. On a row without a URL (an agent), run its first action. `o` always opens the URL |
-| C-f / l / click | Open or close the details |
-| d / s / S / m | Done / hide for 3 hours / hide until 9:00 tomorrow / mute |
+| f / l / click | Open or close the details |
+| d / s / S | Done / hide for 3 hours / hide until 9:00 tomorrow |
+| C-m | Mute: hide for good, even when the content changes |
 | u / p / e | Restore a hidden row / pin / note |
-| ⌘Z / Ctrl+Z | Undo the last done, snooze, mute, restore, pin or note, one step per press. The history belongs to the page and is gone on reload |
+| C-z | Undo the last done, snooze, mute, restore, pin or note, one step per press. The history belongs to the page and is gone on reload |
 | a / n | Actions of this row / actions of the whole source (a new session, for example) |
 | H | Also show hidden items, dimmed. `u` on a selected one brings it back |
 

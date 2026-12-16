@@ -87,7 +87,7 @@ Remove risk points that were resolved, and add risk points only for newly introd
 
 ### Assembly on the main side
 
-- Paddock shows the body in the row's details (C-f). Do not paste it into the chat.
+- Paddock shows the body in the row's details (f). Do not paste it into the chat.
 - hit → do nothing. Read it with `pre-review.mjs show` only when the plan (`why`) needs it.
 - miss / stale → have a subagent write it. If it was not saved, `save --file` it yourself.
 - Add "Pre-reviews: M new, K updated" to the chat reply (omit it if both are 0).

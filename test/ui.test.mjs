@@ -74,7 +74,7 @@ test('画面: 描く・選ぶ・詳細を開く・済みにする・隠したも
   key('Enter');
   await until(() => p.opened.length === 1);
   assert.deepEqual([p.opened, ran], [['https://github.com/o/api/pull/1011'], []], 'URL のある行の Enter は開く（操作は a から）');
-  key('f', { ctrlKey: true });
+  key('f');
   await until(() => main().includes('<h4 class="part">事前レビュー</h4>'));
   assert.match(main(), /重さ: <b>medium<\/b>/);
   assert.match(main(), /<code>ctx\.Done\(\)<\/code>/);
@@ -109,7 +109,7 @@ test('画面: 描く・選ぶ・詳細を開く・済みにする・隠したも
   assert.deepEqual((await client.items()).map((i) => [i.key, i.user.status]), [['a', 'open'], ['b', 'open'], ['c', 'open']]);
 });
 
-test('画面: ⌘Z / Ctrl+Z で最後の変更を一つずつ取り消す', async (t) => {
+test('画面: Ctrl+Z で最後の変更を一つずつ取り消す。消音は Ctrl+M', async (t) => {
   const p = await startPaddock(t);
   const client = p.client('src');
   await client.snapshot({
@@ -121,34 +121,38 @@ test('画面: ⌘Z / Ctrl+Z で最後の変更を一つずつ取り消す', asyn
   const users = async () => Object.fromEntries((await client.items()).map((i) => [i.key, i.user]));
   const shown = (name) => main().includes(`<span class="name">${name}</span>`);
   const selected = (name) => new RegExp(`<div class="row sel[^"]*" data-id="\\d+"><span class="dot [^"]*"></span><span class="name">${name}<`).test(main());
-  const cmdZ = () => key('z', { metaKey: true });
+  const ctrlZ = () => key('z', { ctrlKey: true });
+  const mute = () => key('m', { ctrlKey: true });
 
   await until(() => shown('charlie'));
   key('j');
   assert.ok(selected('alpha'));
 
   key('m');
+  key('z', { metaKey: true });
+  assert.ok(shown('alpha') && !head().includes('Nothing to undo'), '修飾キーのない m と ⌘Z は何もしない');
+  mute();
   await until(() => !shown('alpha'));
-  cmdZ();
+  ctrlZ();
   await until(() => head().includes('alpha: Undone (Muted)'));
   assert.ok(selected('alpha'), '戻した行が選ばれている');
   assert.equal((await users()).alpha.status, 'open');
 
   key('d');
   await until(() => !shown('alpha') && selected('bravo'));
-  key('m');
+  mute();
   await until(() => !shown('bravo') && selected('charlie'));
-  cmdZ();
+  ctrlZ();
   await until(() => head().includes('bravo: Undone (Muted)'));
   assert.ok(selected('bravo') && !shown('alpha'), '新しい変更から戻る');
   assert.deepEqual([(await users()).alpha.status, (await users()).bravo.status], ['done', 'open']);
-  key('z', { ctrlKey: true });
+  ctrlZ();
   await until(() => head().includes('alpha: Undone (Marked done)'));
-  assert.ok(selected('alpha'), 'Ctrl+Z も ⌘Z と同じ');
+  assert.ok(selected('alpha'));
   assert.equal((await users()).alpha.status, 'open');
 
   const before = await users();
-  cmdZ();
+  ctrlZ();
   await until(() => head().includes('Nothing to undo'));
   assert.deepEqual(await users(), before, '取り消すものがなければ何も変えない');
 
@@ -158,21 +162,21 @@ test('画面: ⌘Z / Ctrl+Z で最後の変更を一つずつ取り消す', asyn
   await until(() => head().includes('alpha: Snoozed for 3 hours'));
   const snoozed = (await users()).alpha;
   assert.equal(snoozed.status, 'snoozed');
-  key('m');
+  mute();
   await until(() => head().includes('alpha: Muted'));
   assert.equal((await users()).alpha.status, 'muted');
-  cmdZ();
+  ctrlZ();
   await until(() => head().includes('alpha: Undone (Muted)'));
   assert.deepEqual((await users()).alpha, snoozed, '保留の上の消音を戻すと、保留が同じ時刻で戻る');
 
   key('p');
   await until(() => head().includes('alpha: Pinned'));
   assert.equal((await users()).alpha.pinned, true);
-  cmdZ();
+  ctrlZ();
   await until(() => head().includes('alpha: Undone (Pinned)'));
   assert.equal((await users()).alpha.pinned, false);
   assert.equal((await users()).alpha.status, 'snoozed', 'ピンを戻しても状態は変えない');
-  cmdZ();
+  ctrlZ();
   await until(() => head().includes('alpha: Undone (Snoozed for 3 hours)'));
   assert.equal((await users()).alpha.status, 'open');
 
@@ -180,17 +184,17 @@ test('画面: ⌘Z / Ctrl+Z で最後の変更を一つずつ取り消す', asyn
   await until(() => head().includes('alpha: Pinned'));
   key('e');
   assert.match(over(), /<textarea id="f-note"/);
-  key('z', { metaKey: true, target: { tagName: 'TEXTAREA' } });
+  key('z', { ctrlKey: true, target: { tagName: 'TEXTAREA' } });
   key('Escape');
-  cmdZ();
-  assert.ok(!head().includes('Nothing to undo'), 'メモの欄の ⌘Z では履歴を使っていない');
+  ctrlZ();
+  assert.ok(!head().includes('Nothing to undo'), 'メモの欄の Ctrl+Z では履歴を使っていない');
   await until(() => head().includes('alpha: Undone (Pinned)'));
   assert.equal((await users()).alpha.pinned, false);
 
   key('p');
   await until(() => head().includes('alpha: Pinned'));
   key('z');
-  cmdZ();
+  ctrlZ();
   assert.ok(!head().includes('Nothing to undo'), '修飾キーのない z では取り消さない');
   await until(() => head().includes('alpha: Undone (Pinned)'));
   assert.equal((await users()).alpha.pinned, false);
