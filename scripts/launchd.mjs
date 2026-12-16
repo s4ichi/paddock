@@ -1,12 +1,5 @@
 #!/usr/bin/env node
-// Paddock を launchd に常駐させる（macOS）。ログイン時に起動し、落ちたら立ち上げ直す。
-//
-//   node scripts/launchd.mjs install [--port N] [--config FILE] [--data DIR]   登録して起動する（登録済みなら入れ替える）
-//   node scripts/launchd.mjs uninstall                                          止めて登録を消す
-//   node scripts/launchd.mjs print [--port N] [--config FILE] [--data DIR]      登録する内容（plist）を表示するだけ
-//
 // launchd の PATH は最小限なので、node・hc・herdr-app が見える今のシェルの PATH を plist に書き込む。
-// node や hc の場所が変わったら install し直す。設定の場所を環境変数（PADDOCK_CONFIG / PADDOCK_DATA / XDG_*）で変えているなら、それも書き込む。
 // volta などの shim 越しに実行すると、node は実体のパス（版ごとの場所）で書き込まれる。Node の版を上げたら install し直す。
 import { execFileSync } from 'node:child_process';
 import { accessSync, constants, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -22,16 +15,14 @@ const PASS_ENV = ['PADDOCK_CONFIG', 'PADDOCK_DATA', 'XDG_CONFIG_HOME', 'XDG_DATA
 const xml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const strings = (list) => list.map((s) => `<string>${xml(s)}</string>`).join('');
 
-/** PATH から実行ファイルを探す（シェルの command -v と同じ）。無ければ null。 */
 export function which(cmd, pathEnv = process.env.PATH ?? '') {
   for (const dir of pathEnv.split(path.delimiter).filter(Boolean)) {
     const file = path.join(dir, cmd);
-    try { accessSync(file, constants.X_OK); return file; } catch { /* 次の場所を見る */ }
+    try { accessSync(file, constants.X_OK); return file; } catch {}
   }
   return null;
 }
 
-/** launchd に渡す plist（純粋な関数）。 */
 export function plist({ node, root, args = [], env = {}, log }) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -51,7 +42,6 @@ export function plist({ node, root, args = [], env = {}, log }) {
 `;
 }
 
-/** serve に渡す引数。ファイルとフォルダは絶対パスにする（launchd の作業ディレクトリに頼らない）。 */
 export function serveArgs({ port, config, data } = {}) {
   if (port != null && !/^\d+$/.test(String(port))) throw new Error('--port は数字で書く');
   return [...(port != null ? ['--port', String(port)] : []), ...(config ? ['--config', path.resolve(config)] : []), ...(data ? ['--data', path.resolve(data)] : [])];

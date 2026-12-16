@@ -1,15 +1,6 @@
 // Logseq のグラフ（Markdown ファイル型）から「やること」（TODO / DOING などの marker が付いたブロック）を Paddock に入れる同梱 connector。
 // グラフは Paddock と同じマシンのフォルダなので、Paddock のプロセスの中で動かす。読むだけで、Logseq のファイルには書かない。
 //
-// 設定（config.json の connectors.logseq）:
-//   path          Logseq のグラフのフォルダ（必須。journals/ と pages/ がある場所。先頭の ~/ はホームに直す）
-//   dirs          読むフォルダ（既定 ["journals", "pages"]。logseq/（bak や version-files）は読まない）
-//   markers       { doing: [...], todo: [...], waiting: [...] }  どの marker をどの節に出すか（既定は下の MARKERS。DONE / CANCELED は出さない）
-//   graph         logseq:// のリンクに使うグラフ名（既定: path のフォルダ名）
-//   intervalSec   読み直す間隔（既定 30。更新時刻と大きさが変わったファイルだけ読み直す）
-//   例: "logseq": { "path": "~/Documents/logseq-notes" }
-//   行の URL は logseq://graph/<グラフ名>?… なので、Enter で開くには Paddock の設定に "open": { "schemes": ["logseq:"] } が要る。
-//
 // 決めたこと:
 // 1. source は logseq。毎回グラフ全体を読むので「今の全件」が分かる → snapshot（読めないファイルが 1 つでもあれば送らずに throw）。
 // 2. 同梱（ローカルのファイル）。
@@ -31,7 +22,7 @@
 //    操作は無し（読み取りだけ。Logseq のファイルへの書き戻しは入れていない）。Enter は logseq:// で Logseq のそのページ / ブロックを開く。
 //
 // 本物のグラフで未確認の前提（この connector は、本物のファイルを 1 つも見ずに、Logseq の書式の知識だけで書いた。違っていたらここから直す）:
-// - フォルダは journals/ と pages/。journal のファイル名は yyyy_MM_dd.md（:journal/file-name-format が既定のまま）。
+// - フォルダは journals/ と pages/（logseq/ の bak や version-files は読まない）。journal のファイル名は yyyy_MM_dd.md（:journal/file-name-format が既定のまま）。
 // - 名前空間はファイル名の ___（新しい形）か %2F（古い形）。ページ名は title:: があればそちら。ページのプロパティはファイル先頭の「- 」の付かない key:: value 行。
 // - ブロックは「- 」で始まり、字下げはタブか空白。続きの行（プロパティなど）は「- 」の位置から空白 2 つ下げる。
 // - marker は TODO DOING NOW LATER WAITING WAIT IN-PROGRESS DONE CANCELED CANCELLED。優先度 [#A] は marker の直後。
@@ -54,7 +45,6 @@ const SECTIONS = [
   { id: 'waiting', title: '待ち' },
 ].map((s, n) => ({ ...s, group: GROUP, pos: 300 + n }));
 const MARKERS = { doing: ['DOING', 'NOW', 'IN-PROGRESS'], todo: ['TODO', 'LATER'], waiting: ['WAITING', 'WAIT'] };
-// Logseq が marker として扱う言葉（出さないものも含む。ここに無い大文字の言葉は marker とみなさない）
 const ALL_MARKERS = ['TODO', 'DOING', 'NOW', 'LATER', 'WAITING', 'WAIT', 'IN-PROGRESS', 'DONE', 'CANCELED', 'CANCELLED'];
 const MARKER_RE = new RegExp(`^(?:#{1,6}\\s+)?(${ALL_MARKERS.join('|')})(?:\\s+(.*))?$`);
 const PROP_RE = /^([A-Za-z0-9_./-]+):: ?(.*)$/;
@@ -70,10 +60,6 @@ const plain = (s) => s.replace(/\[\[([^\]]+)\]\]/g, '$1').trim();
 const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
 const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
-/**
- * ファイルの相対パスからページを決める。journals/2026_12_10.md は journal（date: 2026-12-10）、
- * pages/ は名前空間の ___（新しい形）と %2F（古い形）を / に戻す。title:: があればそれを優先する（呼ぶ側で）。
- */
 export function pageOf(relpath) {
   const base = path.basename(relpath, path.extname(relpath));
   const j = /^(\d{4})_(\d{2})_(\d{2})$/.exec(base);
@@ -83,11 +69,6 @@ export function pageOf(relpath) {
   return { name, journal: null };
 }
 
-/**
- * Markdown ファイル 1 つを読み、marker の付いたブロックを返す（純粋な関数）。
- * ブロックは「- 」で始まる行。字下げ（タブ、または空白）が深いものが子。次の「- 」までの行はそのブロックの続き（プロパティ、SCHEDULED、LOGBOOK、本文の続き）。
- * ``` の中は、「- TODO」で始まっていてもブロックとみなさない。
- */
 export function parsePage(text, relpath) {
   const lines = String(text).replace(/\r/g, '').split('\n');
   const page = pageOf(relpath);
@@ -156,7 +137,6 @@ export function parsePage(text, relpath) {
   return out;
 }
 
-// ブロック（と子）の行を、詳細に出す Markdown のリストに直す。プロパティと LOGBOOK は落とす
 function blockMd(lines, ws) {
   const out = [];
   let logbook = false, fence = false;
@@ -177,7 +157,6 @@ function blockMd(lines, ws) {
 
 const journalTitle = (date) => { const [y, m, d] = date.split('-').map(Number); return `${MONTHS[m - 1]} ${ordinal(d)}, ${y}`; };
 
-/** logseq://graph/<グラフ>?block-id=… / ?page=… */
 export function blockUrl(b, graph) {
   if (!graph) return undefined;
   const base = 'logseq://graph/' + encodeURIComponent(graph);
@@ -185,10 +164,6 @@ export function blockUrl(b, graph) {
   return base + '?page=' + encodeURIComponent(b.journal ? journalTitle(b.journal) : b.page);
 }
 
-/**
- * parsePage の結果（全ファイル分）を、snapshot の item に直す（純粋な関数）。
- * now は「今日」を決めるための時刻（期限切れ・今日・明日以降の予定）。
- */
 export function toItems(blocks, { now = Date.now(), graph = null, markers = MARKERS } = {}) {
   const sectionOf = new Map();
   for (const [section, list] of Object.entries(markers)) for (const mk of list ?? []) sectionOf.set(String(mk).toUpperCase(), section);
@@ -235,14 +210,13 @@ export function toItems(blocks, { now = Date.now(), graph = null, markers = MARK
   items.sort((a, b) => {
     const [ad, aj, ap, af, al] = a._sort, [bd, bj, bp, bf, bl] = b._sort;
     return order(a) - order(b)
-      || (ad && bd ? ad.localeCompare(bd) : ad ? -1 : bd ? 1 : 0)   // 日付のある物が先、早い順
-      || (aj && bj ? bj.localeCompare(aj) : aj ? -1 : bj ? 1 : 0)   // journal は新しい順、ページより先
+      || (ad && bd ? ad.localeCompare(bd) : ad ? -1 : bd ? 1 : 0)
+      || (aj && bj ? bj.localeCompare(aj) : aj ? -1 : bj ? 1 : 0)
       || ap.localeCompare(bp) || af.localeCompare(bf) || al - bl;
   });
   return items.map(({ _sort, ...i }) => i);
 }
 
-/** 設定を確かめて、グラフのフォルダの絶対パスを返す。足りなければ、どこに何を書けばよいかを投げる */
 export function graphDir(cfg = {}) {
   const raw = cfg.path;
   if (typeof raw !== 'string' || !raw.trim()) throw new Error('connectors.logseq.path に Logseq のグラフのフォルダ（journals/ と pages/ がある場所）を書く');
@@ -251,7 +225,6 @@ export function graphDir(cfg = {}) {
   return dir;
 }
 
-/** グラフの Markdown を全部読む（I/O）。更新時刻と大きさが前と同じファイルは、前に読んだ結果を使う */
 async function readGraph(dir, dirs, cache) {
   const st = await stat(dir).catch((e) => { throw new Error(`connectors.logseq.path のフォルダが読めない（${dir}）: ${e.code ?? e.message}`); });
   if (!st.isDirectory()) throw new Error(`connectors.logseq.path がフォルダでない: ${dir}`);
@@ -290,10 +263,9 @@ export default defineConnector({
   async start(ctx) {
     const cfg = ctx.config;
     const interval = cfg.intervalSec ?? 30;
-    const cache = new Map(); // 相対パス -> { mtimeMs, size, blocks }
+    const cache = new Map();
     await ctx.paddock.describe({ pos: 300, expect_every_sec: Math.max(interval, 1) });
 
-    // 設定の誤りも ctx.every の中で投げる（理由が画面に出る）
     ctx.every(interval, async () => {
       const dir = graphDir(cfg);
       const dirs = Array.isArray(cfg.dirs) && cfg.dirs.length ? cfg.dirs.map(String) : ['journals', 'pages'];

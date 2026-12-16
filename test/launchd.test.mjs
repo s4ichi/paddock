@@ -18,7 +18,7 @@ test('launchd: plist は serve を絶対パスで起こし、PATH と記号を�
 });
 
 test('launchd: 引数の組み立てと、PATH からの探し方', () => {
-  assert.deepEqual(serveArgs({}), []); // 指定しなければ serve の既定（設定のポート）に任せる
+  assert.deepEqual(serveArgs({}), []);
   assert.deepEqual(serveArgs({ port: '7502', config: 'c.json' }), ['--port', '7502', '--config', path.resolve('c.json')]);
   assert.throws(() => serveArgs({ port: '75x' }), /--port は数字/);
   assert.equal(which('node', path.dirname(process.execPath)), path.join(path.dirname(process.execPath), 'node'));

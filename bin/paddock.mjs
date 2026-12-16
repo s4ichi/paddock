@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// Paddock の CLI。
-//   paddock serve [--port N] [--host ADDR] [--config FILE] [--data DIR]   サーバーを起動する
-//   paddock check FILE|-                                                  snapshot の JSON の形を検査する（connector を書くとき。どこにも送らない）
-// Paddock の外から item を入れるコマンドは無い（以前の push / connector run / ping / token は、書き込み口と一緒に無くした）。
-// item を入れるのは、設定の connectors に書いた connector（serve の中で動く）。
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
@@ -13,7 +8,6 @@ if (major < 22 || (major === 22 && minor < 13)) { console.error(`paddock: Node 2
 
 const [cmd, ...rest] = process.argv.slice(2);
 const readJson = (file) => JSON.parse(file === '-' ? readFileSync(0, 'utf8') : readFileSync(file, 'utf8'));
-// 形の間違い（ValidationError）と、知らない引数（parseArgs の誤り）は、理由だけ出す
 const fail = (e) => { console.error(e?.name === 'ValidationError' || String(e?.code).startsWith('ERR_PARSE_ARGS') ? e.message : (e?.stack ?? e)); process.exit(1); };
 
 async function serve() {

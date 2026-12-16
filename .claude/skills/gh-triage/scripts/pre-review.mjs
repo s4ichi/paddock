@@ -7,11 +7,10 @@
 //   node pre-review.mjs list                                         キャッシュにあるもの全部
 //   node pre-review.mjs prune [--days 30] [--no-remote]              閉じた PR と、N 日より古いものを消す
 //
-// 置き場: $GH_TRIAGE_CACHE（無ければ lib.mjs の cacheDir: Claude Code を起動した場所の .cache/gh-triage）/pre-review/<owner>/<repo>/<number>/
+// 置き場: <lib.mjs の cacheDir()>/pre-review/<owner>/<repo>/<number>/
 //   <sha>.md    レビューの本文
 //   meta.json   { head_sha, reviewed_at, title, url, history: [sha...] }
 // PR の head が meta.head_sha と同じあいだは hit、push されたら stale。
-// save は置き場に書くだけ（Paddock の側が置き場を読み、行の詳細に出す）。
 import { readFile, readdir, rm, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { Fail, cacheDir, gh, isoSeconds, main, parseFlags, parsePr, readJsonOr } from './lib.mjs';
@@ -38,7 +37,6 @@ async function readStdin() {
   return text;
 }
 
-/** キャッシュにある全部: [{ dir, owner, repo, number, meta }] */
 async function entries() {
   const out = [];
   const ls = (d) => readdir(d, { withFileTypes: true }).then((l) => l.filter((e) => e.isDirectory()).map((e) => e.name), () => []);

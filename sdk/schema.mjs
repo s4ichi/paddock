@@ -1,6 +1,3 @@
-// Paddock に入れるデータの形と検査。connector（SDK）と Paddock（ingest）が同じものを使うので、
-// connector を書く側は送る前に、Paddock が断るのと同じ理由で止まれる。フィールドの意味は docs/connector.md。
-
 export const TONES = ['bad', 'warn', 'ok', 'info', 'dim'];
 export const USER_STATUSES = ['open', 'done', 'snoozed', 'muted'];
 export const LIMITS = {
@@ -10,7 +7,6 @@ export const LIMITS = {
 
 const ID = /^[a-z0-9][a-z0-9_.-]{0,63}$/;
 const COMMAND_TYPE = /^[a-z0-9][a-z0-9_-]{0,63}\.[a-z0-9][a-z0-9_.-]{0,63}$/;
-// 画面のリンクや「開く」に渡ると危ないもの。https 以外（logseq:// など）は通すが、開けるかは Paddock の設定で決まる
 const BAD_SCHEMES = new Set(['javascript:', 'data:', 'vbscript:', 'file:', 'blob:']);
 
 export class ValidationError extends Error {
@@ -51,7 +47,7 @@ class Check {
     if (typeof v !== 'boolean') return this.fail(where, 'true / false で書く');
     return v;
   }
-  time(v, where) { // -> epoch ms
+  time(v, where) {
     const ms = typeof v === 'number' ? v : typeof v === 'string' ? Date.parse(v) : NaN;
     if (!Number.isFinite(ms)) return this.fail(where, '時刻は ISO 8601 の文字列か epoch ミリ秒で書く');
     return Math.round(ms);
@@ -87,7 +83,6 @@ class Check {
       seen.add(k);
     }
   }
-  // タグ・バッジ: 'text' か { text, tone }
   chips(v, where) {
     const list = this.list(v, where, LIMITS.chips);
     if (!list) return;
@@ -138,7 +133,6 @@ class Check {
     this.unique(out, where, (a) => a.id, 'id');
     return out;
   }
-  // 実行の前に画面で入力してもらう値。入力された値は params の同じ名前に入る
   fields(v, where) {
     const list = this.list(v, where, LIMITS.fields);
     if (!list) return;
@@ -166,7 +160,6 @@ class Check {
   }
 }
 
-// item のフィールド。この順で正規化するので、同じ内容は同じ JSON になる（変化の検出に使う）
 const ITEM = {
   section: (c, v, w) => c.id(v, w),
   title: (c, v, w) => c.text(v, w, LIMITS.title),
@@ -205,7 +198,7 @@ function item(c, raw, where, { partial = false } = {}) {
     if (partial && k === 'details' && v !== undefined) { c.fail(w, 'patch では書けない。detail() を使う'); continue; }
     if (EMPTY(v)) {
       if (REQUIRED.includes(k)) { if (!partial || v !== undefined) c.fail(w, '必須'); }
-      else if (partial && v !== undefined) out[k] = null; // patch では「消す」
+      else if (partial && v !== undefined) out[k] = null;
       continue;
     }
     out[k] = norm(c, v, w);
@@ -229,7 +222,6 @@ function done(c, value) {
   return value;
 }
 
-/** item 1 件を検査して正規化する。 */
 export function normalizeItem(raw, where = 'item') { const c = new Check(); return done(c, item(c, raw, where)); }
 
 /** patch（item の一部）を検査して正規化する。null は「そのフィールドを消す」。 */
@@ -254,7 +246,6 @@ export function normalizeSections(raw, where = 'sections') {
 
 export function normalizeDetail(raw, where = 'detail') { const c = new Check(); return done(c, c.detail(raw, where)); }
 
-/** source の説明（title、並び、想定の更新間隔、source 全体に対する操作）。 */
 export function normalizeSource(raw, where = 'source') {
   const c = new Check();
   if (!isObj(raw)) { c.fail(where, 'オブジェクトで書く'); return done(c); }

@@ -1,4 +1,3 @@
-// connector を動かす仕組み。connector は Paddock のプロセスの中で動く（src/connectors.mjs が設定から起動する）。
 import { ValidationError, isSourceId } from './schema.mjs';
 
 const NAME = /^[a-z0-9][a-z0-9_.-]{0,63}$/;
@@ -19,7 +18,6 @@ export function defineConnector(def) {
   return def;
 }
 
-/** connector の commands を { 操作名: { run, confirm, timeoutSec } } にそろえる。 */
 export function commandsOf(def) {
   return Object.fromEntries(Object.entries(def.commands ?? {}).map(([name, c]) => [name,
     typeof c === 'function' ? { run: c, confirm: false } : { run: c.run, confirm: !!c.confirm, timeoutSec: c.timeoutSec }]));
@@ -29,7 +27,6 @@ export function commandsOf(def) {
  * connector を起動する。
  *   paddock … ctx.paddock になる（src/connectors.mjs の localClient。書く先はその connector の source だけ）
  * 返す { stop, settled }: settled は「最初の 1 回が全部終わった」ときに解決する。
- * 操作（commands）は、起動した側が Paddock に登録し、画面から起こされたらその場で呼ぶ（src/connectors.mjs）。
  */
 export async function startConnector(rawDef, { paddock, config = {}, log = console.error } = {}) {
   const def = defineConnector(rawDef);

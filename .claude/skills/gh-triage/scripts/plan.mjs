@@ -4,17 +4,6 @@
 //   node plan.mjs save --file plan.json   state/last.json に照らして検査し、state/plan.json に書く
 //   node plan.mjs save --file -           同じ（標準入力から）
 //   node plan.mjs show                    保存してある判断と、今の収集に対するものかどうかを出す
-//
-// 入力:
-//   { "items": [                                              active な PR を全部。節ごとに、やる順で
-//       { "key": "OWNER/REPO#N", "urgency": "now|today|later",
-//         "label": "返信|修正|マージ|レビュー待ち",              自分の PR だけ
-//         "why": "...", "next": "..." } ] }                   next は自分の PR とメンション（動詞で始める）
-//
-// 残すのは PR ごとの項目だけ（ボード全体への文章は持たない。ほかのキーは捨てる）。
-// 判断と収集は based_on（= last.json の generated_at）で突き合わせる。
-// save は、Paddock に届いたかを標準エラーに 1 行で言う。Paddock には何も送らないので（Paddock の側が置き場を読む）、
-// Paddock が置き場に書く控えから「この収集を読んだか」を言う。
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Fail, cacheDir, isoSeconds, main, paddockReceipt, parseFlags, readJsonOr, writeAtomic } from './lib.mjs';
@@ -23,7 +12,6 @@ export const URGENCY = ['now', 'today', 'later'];
 export const LABELS = ['返信', '修正', 'マージ', 'レビュー待ち'];
 const MAX_NOW = 3;
 
-/** -> 問題の一覧（空なら合格）。 */
 export function validate(plan, snap) {
   const errs = [];
   const byKey = new Map(snap.items.map((i) => [i.key, i]));
@@ -79,15 +67,10 @@ async function save(argv, state) {
   };
   await writeAtomic(path.join(state, 'plan.json'), JSON.stringify(out, null, 1));
   process.stdout.write(`保存した: ${path.join(state, 'plan.json')}（${out.items.length} 件、収集 ${out.based_on}）\n`);
-  // Paddock に届いたかを 1 行で言う（Paddock が置き場を読んだ控えから）
   const cache = path.dirname(state);
   process.stderr.write(seenByPaddock(await paddockReceipt(cache), snap.generated_at, cache) + '\n');
 }
 
-/**
- * Paddock がこの収集を読んだか（控えの generated_at が同じか）を 1 行にする。スクリプトは Paddock に何も送らないので、届いたかはここでしか分からない。
- * 収集から判断の保存までには数十秒以上あるので、Paddock が置き場を読んでいれば（数秒おき）、ここでは読み終えている。
- */
 export function seenByPaddock(receipt, generatedAt, cache) {
   if (receipt?.generated_at === generatedAt) return 'Paddock はこの収集を読んでいる';
   const last = receipt ? `最後に読んだのは ${receipt.generated_at} の収集` : 'この置き場を読んだ跡が無い';

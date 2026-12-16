@@ -62,7 +62,7 @@ test('ユーザーの状態は connector に上書きされない。消えて戻
   assert.deepEqual(rows().map((i) => [i.title, i.user.pinned, i.user.note]), [['Y 改', true, 'あとで聞く']]);
   assert.equal(buildBoard(store).sources[0].user_hidden.muted, 1);
 
-  ingest.snapshot('src', snap({ key: 'y', section: 'a', title: 'Y 改' })); // x が消える
+  ingest.snapshot('src', snap({ key: 'y', section: 'a', title: 'Y 改' }));
   const back = ingest.snapshot('src', snap({ key: 'x', section: 'a', title: 'X 再' }, { key: 'y', section: 'a', title: 'Y 改' }));
   assert.equal(back.returned, 1);
   assert.deepEqual(rows().map((i) => i.key), ['y'], '戻ってきても「見ない」のまま');

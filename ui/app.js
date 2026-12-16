@@ -1,5 +1,3 @@
-// Paddock の画面。board（節と item の一覧）をそのまま描く。item が PR か agent か TODO かは知らない:
-// 描くのは connector が入れたフィールド（名前・タイトル・タグ・要約・バッジ・詳細・操作）だけ。
 import { md, esc } from '/md.js';
 
 const POLL_MS = 2000;
@@ -8,13 +6,13 @@ const USER_LABEL = { done: '済み', snoozed: '後で', muted: '見ない' };
 const HELP = '↑↓ 選択 · Enter 開く · C-f 詳細 · d 済み · s 後で · m 見ない · u 戻す · p ピン · e メモ · a 操作 · n 新規 · H 隠したもの';
 
 let board = null;
-let skew = 0;            // サーバーの時計 - この端末の時計
-let sel = null;          // 選んでいる item の id
-let showAll = false;     // 済み・後で・見ない・connector が隠したものも出す
-let notice = null;       // ヘッダーに数秒出す結果 { text, bad }
-let overlay = null;      // 開いているダイアログ
-const open = new Set();  // 詳細を開いている item の id
-const details = new Map(); // id -> { at, item }（詳細の本文は開いたときに取る）
+let skew = 0;
+let sel = null;
+let showAll = false;
+let notice = null;
+let overlay = null;
+const open = new Set();
+const details = new Map();
 
 const $ = (id) => document.getElementById(id);
 const items = () => (board ? board.groups.flatMap((g) => g.sections.flatMap((s) => s.items)) : []);
@@ -27,7 +25,6 @@ async function post(path, body) {
   } catch (e) { return { http: 0, body: { error: String(e) } }; }
 }
 
-// ---- 描く ------------------------------------------------------------------
 function age(ms) {
   if (ms == null) return '';
   const d = (Date.now() + skew - ms) / 864e5;
@@ -98,7 +95,7 @@ function render() {
     }
     h.push(...lines.bottom);
   }
-  const rest = sourceLines(board.sources.map((s) => s.id)); // まだ節を持たない source の失敗も出す
+  const rest = sourceLines(board.sources.map((s) => s.id));
   h.push(...rest.top, ...rest.bottom);
   if (!h.length) h.push('<p class="empty">まだ何も入っていない。connector が書くと、ここに出る。</p>');
   $('main').innerHTML = h.join('');
@@ -131,7 +128,6 @@ function say(text, bad = false) {
   setTimeout(() => { if (notice && notice.text === text) { notice = null; render(); } }, 5000);
 }
 
-// ---- 取りに行く --------------------------------------------------------------
 async function poll(force = false) {
   try {
     const q = new URLSearchParams();
@@ -140,14 +136,13 @@ async function poll(force = false) {
     const r = await fetch('/api/v1/board?' + q);
     if (r.status === 304) return;
     const b = await r.json();
-    if (board && b.boot !== board.boot) return location.reload(); // Paddock が作り直された。ページも新しい実装で読み直す
+    if (board && b.boot !== board.boot) return location.reload();
     board = b;
     skew = b.now - Date.now();
     render();
-  } catch { /* 止まっているあいだは今の表示のまま */ }
+  } catch {}
 }
 
-// ---- 選ぶ・動かす ------------------------------------------------------------
 const rows = () => [...document.querySelectorAll('.row')];
 function move(d) {
   const r = rows();
@@ -157,7 +152,6 @@ function move(d) {
   render();
   reveal(document.querySelector('.row.sel'), sel === Number(rows()[0].dataset.id));
 }
-// 選択行を固定ヘッダーの下に見せる。先頭の行なら、その上の見出しごと見えるようページの一番上まで戻す
 function reveal(el, first) {
   if (!el) return;
   if (first) return window.scrollTo(0, 0);
@@ -170,7 +164,7 @@ function toggle(id) {
   render();
 }
 
-async function openUrl(path, body, url) { // サーバーに既定のブラウザで開かせる。macOS 以外や、許していない行き先はここで開く
+async function openUrl(path, body, url) {
   const r = await post(path, body);
   if (r.body.fallback || r.http === 400) window.open(r.body.url ?? url, '_blank', 'noopener');
   else if (r.http !== 200) say('開けない: ' + (r.body.error ?? r.http), true);
@@ -182,7 +176,7 @@ async function setUser(i, body, label) {
   const res = await post(`/api/v1/items/${i.id}/user`, body);
   if (res.http !== 200) return say('できない: ' + (res.body.error ?? res.http), true);
   await poll(true);
-  if (!selected() && next) sel = Number(next.dataset.id); // 隠れたら隣の行へ
+  if (!selected() && next) sel = Number(next.dataset.id);
   say(`${i.name ?? i.title}: ${label}`);
 }
 function snoozeUntil(tomorrow) {
@@ -191,11 +185,10 @@ function snoozeUntil(tomorrow) {
   return d.getTime() + skew;
 }
 
-// ---- 操作（action）-----------------------------------------------------------
 async function runAction(target, action, values, confirmed = false) {
   if ((action.fields ?? []).length && !values) return showForm(action.label, action.fields, (v) => runAction(target, action, v));
   const path = target.item ? `/api/v1/items/${target.item.id}/actions/${action.id}` : `/api/v1/sources/${target.source}/actions/${action.id}`;
-  if (confirmed) say(`${action.label}: 実行中…`); // 起動のように時間がかかる操作もある
+  if (confirmed) say(`${action.label}: 実行中…`);
   const r = await post(path, { values: values ?? {}, confirmed });
   if (r.http === 409 && r.body.need_confirm) return showConfirm(r.body.need_confirm, () => runAction(target, action, values ?? {}, true));
   if (r.http !== 200) return say('できない: ' + (r.body.error ?? r.http), true);
@@ -204,15 +197,13 @@ async function runAction(target, action, values, confirmed = false) {
   else say(`${action.label}: 済んだ`);
   poll(true);
 }
-// Enter: URL があれば開く。URL の無い行（agent など）は 1 つ目の操作。URL のある行の操作は a から
 function primary(i) {
   if (i.url) openUrl(`/api/v1/items/${i.id}/open`, {}, i.url);
   else if ((i.actions ?? []).length) runAction({ item: i }, i.actions[0]);
 }
 
-// ---- ダイアログ --------------------------------------------------------------
 function close() { overlay = null; $('overlay').hidden = true; $('overlay').innerHTML = ''; }
-function showList(title, options) { // options: [{ label, hint, run }]
+function showList(title, options) {
   if (!options.length) return say('操作は無い');
   overlay = { kind: 'list', options, at: 0 };
   const draw = () => {
@@ -263,11 +254,10 @@ function overlayKey(e) {
   else if (e.key === 'Enter') { e.preventDefault(); overlay.pick(overlay.at); }
 }
 
-// ---- キーとクリック ----------------------------------------------------------
 document.addEventListener('keydown', (e) => {
   if (overlay) return overlayKey(e);
   const cur = selected();
-  if (e.ctrlKey && !e.metaKey && !e.altKey) { // Emacs 風: C-n / C-p 移動、C-f 詳細
+  if (e.ctrlKey && !e.metaKey && !e.altKey) {
     if (e.key === 'n' || e.key === 'p') { e.preventDefault(); return move(e.key === 'n' ? 1 : -1); }
     if (e.key === 'f' && cur) { e.preventDefault(); return toggle(cur.id); }
   }
@@ -307,4 +297,4 @@ document.addEventListener('click', (e) => {
 
 poll();
 setInterval(poll, POLL_MS);
-setInterval(render, 30_000); // 経過時間の表示を進める
+setInterval(render, 30_000);

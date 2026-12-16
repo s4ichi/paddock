@@ -1,11 +1,14 @@
 // herdr（Herdr.app / herdr-core）の agent を Paddock に入れる同梱 connector。
-// Mac のローカルにしか無い情報源で、数秒の鮮度と Paddock からの操作（タブを開く・セッションを起こす）が要るので、
-// Paddock のプロセスの中で動かす。書き込みは他の connector と同じ ctx.paddock だけを使う。
+// Mac のローカルにしか無い情報源で、数秒の鮮度と Paddock からの操作（タブを開く・セッションを起こす）が要る。
 //
-// 設定（config.json の connectors.herdr）:
-//   intervalSec   取り直す間隔（既定 3）
-//   launch        { template, cwd, templates: [起こしてよいテンプレート名] }  「新しいセッション」の初期値と許可リスト
-//   hcSnapshot / appSnapshot   `hc ls --json` / `herdr-app ls` の代わりに読む JSON（動作確認用）
+// 決めたこと:
+// 1. source は herdr。`hc ls --json` が毎回いまの全ターミナルを返すので snapshot。
+// 2. 読むのは `hc ls --json`・`hc get`・`herdr-app ls` と、作業ディレクトリの git ブランチ。
+// 3. key は hc のターミナルのアドレス（t...）。
+// 4. 節（group: Agents（herdr）、pos 100 番台）は状態ごと: needs you → done · unseen → working → idle → unknown。
+//    idle の中は手が空いたのが新しい順（時刻が分からないものは最後）。
+// 5. 起こした端末には LINK_LABEL（値は「source|key」）を付け、その item と links で結ぶ。
+// 6. hidden と revision は使わない。操作: 行ごとに「Herdr で開く」（herdr.focus）、source 全体に「新しいセッション」（herdr.launch。必ず確認が入る）。
 import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -24,12 +27,11 @@ const SECTIONS = [
 ].map((s, n) => ({ ...s, group: GROUP, pos: 100 + n }));
 const TONE = { blocked: 'bad', done: 'ok', working: 'info', idle: 'dim', unknown: 'dim' };
 const TEMPLATE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
-const LINK_LABEL = 'paddock.item'; // 起こした端末に付けるラベル。値は「source|key」で、その item と結ぶ
+const LINK_LABEL = 'paddock.item';
 
 const readJson = async (file) => JSON.parse(await readFile(file, 'utf8'));
 const cleanTitle = (raw) => raw.replace(/^[\s⠀-⣿✳✻✽✶✢·*•◐◓◑◒]+/u, '').trim(); // 先頭のスピナー記号は落とす
 
-// コマンドの JSON 出力を読む。失敗したら画面に出す 1 行の理由を投げる
 async function runJson(cmd, args) {
   try {
     return JSON.parse((await run(cmd, args, { timeout: 5000, maxBuffer: 32 << 20 })).stdout);
@@ -56,7 +58,7 @@ export function launchArgs({ template, task, cwd, on, name } = {}, cfg = {}, ite
   if (cwd) args.push('--cwd', String(cwd));
   if (on) args.push('--on', String(on));
   if (name) args.push('--name', String(name));
-  if (item) args.push('--label', `${LINK_LABEL}=${item.source}|${item.key}`); // item から起こしたら、その item と結ぶ
+  if (item) args.push('--label', `${LINK_LABEL}=${item.source}|${item.key}`);
   args.push('--', template, task);
   return args;
 }
@@ -67,9 +69,9 @@ export default defineConnector({
 
   async start(ctx) {
     const cfg = ctx.config;
-    const seen = new Map();   // terminal -> { seq, at } 状態が最後に変わった時刻（hc が教えてくれないときの控え）
-    const titles = new Map(); // terminal -> { key, at, title, status_ms }
-    const git = new Map();    // cwd -> { at, branch }
+    const seen = new Map();   // 状態が最後に変わった時刻。hc が status_ms を返さないときの控え
+    const titles = new Map();
+    const git = new Map();
     let note = null;
 
     await ctx.paddock.describe({
@@ -83,7 +85,6 @@ export default defineConnector({
         ],
       }],
     });
-    // Paddock を再起動しても「この状態になってから」が消えないよう、前に入れた時刻を控えに戻す
     for (const i of await ctx.paddock.items()) if (i.data?.seq) seen.set(i.key, { seq: i.data.seq, at: i.at ?? null });
 
     async function gitBranch(cwd) {
@@ -96,8 +97,7 @@ export default defineConnector({
       git.set(cwd, info);
       return info.branch;
     }
-    // ターミナルのタイトル（Claude Code は作業内容の要約を入れる）と、状態の変化時刻。hc ls には無いので `hc get` で取る。
-    // 状態か turn が変わったとき、または 30 秒たったときだけ取り直す
+    // ターミナルのタイトル（Claude Code は作業内容の要約を入れる）と状態の変化時刻は、hc ls には無いので `hc get` で取る
     async function title(t, key) {
       if (cfg.hcSnapshot) return { title: cleanTitle(t.title ?? ''), status_ms: t.status_ms ?? null };
       const hit = titles.get(t.address);
@@ -110,7 +110,7 @@ export default defineConnector({
         info.title = raw == null ? '' : cleanTitle(raw);
         info.status_ms = typeof x.status_ms === 'number' ? x.status_ms : null;
         if (raw == null) info.keys = Object.keys(x).join(', ');
-      } catch { /* 取れなければ前の値のまま */ }
+      } catch {}
       titles.set(t.address, info);
       return info;
     }
@@ -134,7 +134,7 @@ export default defineConnector({
         const status = a?.status || t.status || 'unknown';
         const seq = status + ':' + t.turn;
         const prev = seen.get(t.address);
-        if (!prev) seen.set(t.address, { seq, at: null }); // 前から同じ状態。開始時刻は分からない
+        if (!prev) seen.set(t.address, { seq, at: null });
         else if (prev.seq !== seq) seen.set(t.address, { seq, at: now });
         const [space, ...tabParts] = String(t.where ?? '').split(' / ');
         const tab = tabParts.join(' / ');
@@ -168,7 +168,6 @@ export default defineConnector({
       const keys = new Set(agents.map((x) => x.key));
       for (const m of [seen, titles]) for (const k of m.keys()) if (!keys.has(k)) m.delete(k);
 
-      // 節の順に並べる。idle は「手が空いてから」が短い順（時刻が分からないものは最後）
       const order = (x) => SECTIONS.findIndex((s) => s.id === x.section);
       agents.sort((a, b) => order(a) - order(b) || (a.section === 'idle' ? (b.at ?? 0) - (a.at ?? 0) : 0));
       await ctx.paddock.snapshot({ sections: SECTIONS, items: agents });
@@ -179,8 +178,6 @@ export default defineConnector({
   },
 
   commands: {
-    // Herdr GUI でそのターミナルの space → tab → pane を選び、ウィンドウを前に出す。
-    // 受け付けるのは、いま `herdr-app ls` に載っているターミナルだけ。引数はシェルを通さずに渡す
     async focus({ terminal }) {
       if (!/^t[0-9a-z]+$/.test(terminal ?? '')) throw new Error('ターミナルの指定が不正: ' + terminal);
       const tree = await runJson('herdr-app', ['ls']);
@@ -191,12 +188,10 @@ export default defineConnector({
       for (const [cmd, flag, id] of [['space.select', '--id', hit.space], ['tab.select', '--id', hit.tab], ['pane.focus', '--pane', hit.pane]]) {
         if (id) await runJson('herdr-app', ['do', cmd, flag, String(id)]).catch((e) => { if (!e.message.includes('JSON でない')) throw e; });
       }
-      if (process.platform === 'darwin') await run('open', ['-a', 'Herdr']).catch(() => {}); // ブラウザの後ろにあるウィンドウを前へ
+      if (process.platform === 'darwin') await run('open', ['-a', 'Herdr']).catch(() => {});
       return hit;
     },
 
-    // 新しい端末を起こし、テンプレートの agent に task を最初の指示として渡す（`hc run --bg <template> <task>`）。
-    // 必ず画面で確認してから走る（confirm: true。item 側の申告に関係なく Paddock が確認を挟む）
     // hc は agent の準備ができるのを待ってから最初の指示を送る（既定で最長 30 秒）ので、待ち時間を長めに取る
     launch: {
       confirm: true,

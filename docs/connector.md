@@ -2,7 +2,7 @@
 
 Paddock does not interpret information. A **connector** looks at a data source (GitHub, herdr, Logseq, Slack …) and puts **items** into Paddock.
 Paddock lists the items it was given and remembers what the user did (done, snoozed, muted) and the actions the user triggered.
-Connectors run inside the Paddock process. There is no way to write items from outside Paddock (HTTP, Unix socket).
+Connectors run inside the Paddock process, and `ctx.paddock` is the only way to write items.
 
 This document is the contract between a connector and Paddock. The sample is `connectors/demo/index.mjs` (uses every field);
 the real ones are `connectors/herdr/index.mjs` (reads command output, accepts actions) and `connectors/logseq/index.mjs` (reads files in a folder).
@@ -59,8 +59,8 @@ The methods of `ctx.paddock` are function calls; nothing goes over HTTP. They wr
 | Readable from the same machine as Paddock (herdr, local files) | The data source itself (command output, a folder) |
 | Collected outside Paddock (a Claude Code skill in a container and its scheduled runs, collection that needs an LLM's judgment or MCP) | Files written by the collecting side |
 
-**Putting in what was collected outside Paddock.** The collecting side only writes files into a folder visible from the machine Paddock runs on (for a container, a folder shared with the host),
-and the connector reads that folder and puts the items in (to Paddock they are just "local files"). The collecting side sends nothing to Paddock. It does not rely on a host port either (it is decided that containers and the host are not connected over the network).
+**Putting in what was collected outside Paddock.** The collecting side, in any language, writes files into a folder visible from the machine Paddock runs on (for a container, a folder shared with the host).
+The connector reads that folder and puts the items in. The collecting side sends nothing to Paddock and does not rely on a host port.
 
 - The collecting side writes under a different name and then renames, so that a half-written file is never read.
 - The connector puts everything it read in with `snapshot`. When a file is missing or unreadable, it throws (the reason shows on the page).
@@ -101,7 +101,7 @@ Sections that name the same `group` are gathered under the same heading even whe
   Lists can be nested by indenting with spaces, and an indented continuation line becomes a line break inside the same list item. Tables, images, quotes and italics do not work and are shown as typed.
 - Unknown fields are rejected (to catch typos). An empty string, an empty array, `null` and `undefined` all mean "absent" (you can write `tone: urgent ? 'bad' : undefined`).
 - When a `url` is opened with Enter, Paddock (the machine it runs on) hands the default browser only destinations listed in the configuration's `open.hosts` (default `github.com` `slack.com`; https only) or `open.schemes` (in the form `"logseq:"`; none by default).
-  Anything else is left for the browser showing the page to try to open itself. A connector that emits non-https URLs writes the configuration to add in `docs/configuration.md` and in its header comment.
+  Anything else is left for the browser showing the page to try to open itself. A connector that emits non-https URLs writes the setting to add in `docs/configuration.md`.
 - Limits: `snapshot` / `upsert` take up to 5000 items per call, and up to 50 sections.
 - The connector decides the words to display. Paddock makes no judgments like "because it is a PR" or "because CI is failing". To show "needs a reply" or "due today", the connector writes it in `tags` or `summary`.
 
@@ -220,8 +220,6 @@ If `module` is omitted, `connectors/<name>/index.mjs` is used. The remaining key
 
 After changing the configuration or a connector, restart Paddock.
 
-The ways to run a connector outside Paddock (`paddock connector run`, the SDK's `connect()`, the environment variables `PADDOCK_SOCKET` / `PADDOCK_URL` / `PADDOCK_TOKEN`) were removed together with the way to write items from outside Paddock.
-
 ## Verifying
 
 ```sh
@@ -286,11 +284,3 @@ In action tests, do not execute the part that acts on the real thing (separate t
 - Do not put secrets (tokens, passwords) in items. `data` also stays in the DB and its backups.
 - When executing an action, validate the values received, and pass arguments to external commands one by one without going through a shell. Make destructive or launching actions `confirm: true`.
 - Do not add dependencies (write with only the standard library of Node 22.13 or later).
-
-## There is no HTTP write path
-
-Previously, items could be written from outside Paddock over HTTP with `Authorization: Bearer <token>` and over a Unix socket (`PUT /api/v1/sources/{source}/snapshot` and so on). Both were removed on 2026-12-16.
-Now anything sent to `/api/v1/sources/{source}/…` gets a 403 whatever the token or headers (a request with a token, and a request from the page, also get a reason saying the write path was closed).
-The only exception is `POST /api/v1/sources/{source}/actions/{action}`, which the page uses to trigger an action.
-
-Anything collected with something other than Node is also written to files for a connector to read (see "Putting in what was collected outside Paddock" above).

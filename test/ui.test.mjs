@@ -1,5 +1,3 @@
-// 画面（ui/app.js）を、ブラウザ無しで動かして確かめる。document と window は最小限の代用品で、
-// fetch は本物の Paddock（テスト用に起動したもの）につなぐ。見た目ではなく「何が描かれ、キーで何が起きるか」を見る。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -27,7 +25,6 @@ test('画面: 描く・選ぶ・詳細を開く・済みにする・隠したも
     ],
   });
 
-  // ---- 代用品
   const els = {};
   const el = (id) => (els[id] ??= { id, innerHTML: '', hidden: true, value: '', offsetHeight: 40, focus() {} });
   const listeners = {};
@@ -55,7 +52,6 @@ test('画面: 描く・選ぶ・詳細を開く・済みにする・隠したも
   const key = (k, mod = {}) => listeners.keydown({ key: k, ctrlKey: false, metaKey: false, altKey: false, preventDefault() {}, target: { tagName: 'BODY' }, ...mod });
   const poll = () => intervals[0]();
 
-  // ---- 描く
   await until(() => main().includes('api#1011'));
   assert.match(main(), /<h1>Pull requests<\/h1>/);
   assert.match(main(), /<h2 class="warn">レビュー依頼 2<\/h2>/);
@@ -66,7 +62,6 @@ test('画面: 描く・選ぶ・詳細を開く・済みにする・隠したも
   assert.ok(!main().includes('bot の依頼'));
   assert.match(head(), /<span class="warn">2 レビュー依頼<\/span>/);
 
-  // ---- 選ぶ・詳細
   key('j');
   assert.match(main(), /<div class="row sel" data-id="\d+"><span class="dot bad">/);
   key('Enter');
@@ -78,7 +73,6 @@ test('画面: 描く・選ぶ・詳細を開く・済みにする・隠したも
   assert.match(main(), /<code>ctx\.Done\(\)<\/code>/);
   assert.match(main(), /操作（a）: レビューを始める/);
 
-  // ---- 操作: 入力 → 確認 → 実行
   key('a');
   assert.match(over(), /レビューを始める/);
   key('1');
@@ -94,7 +88,6 @@ test('画面: 描く・選ぶ・詳細を開く・済みにする・隠したも
   await until(() => head().includes('レビューを始める: 済んだ'));
   assert.equal(el('overlay').hidden, true);
 
-  // ---- 済みにする → 隠れて隣が選ばれる → H で出す → u で戻す
   key('d');
   await until(() => !main().includes('api#1011'));
   assert.match(head(), /api#1011: 済みにした/);

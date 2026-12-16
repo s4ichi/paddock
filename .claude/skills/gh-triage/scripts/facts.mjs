@@ -1,15 +1,9 @@
-// GitHub の PR 1 件を「事実の束」に直す（純粋な関数）。点数は付けない。誰が誰を待っているか、CI、approve、head の SHA などを並べるだけで、
-// 急ぎ度の判断は読む側（gh-triage skill の Claude）がする。
-// 同じ入力に対して同じ値を返す（test/gh-triage.test.mjs が、記録してある出力 test/fixtures/gh-triage/expected.json と比べる）。
-// - updated_at と requested_at は時刻そのもの（Paddock の行の経過時間に使う）。
-// - 言及の見分け方。自分（@login）: GitHub と同じく、直後が英数字・_・- でなければ言及とみなす（「@loginさん」は拾い、「@login-bot」は拾わない）。
-//   チーム: 「@slug」と、GitHub の書き方「@org/slug」の両方を見る。
 import { isoSeconds, squash } from './lib.mjs';
 
 const BOT_HINT = /(\[bot\]$|^dependabot|^renovate|copilot|^atlantis|^github-actions|ci-bot|sonar|codecov|^coderabbit|^snyk)/i;
 const DEP_BUMP = /bump (?:the )?(\S+?)(?: group| from| to)/i;
 const TRIM = 220;
-export const STALE_DAYS = 60; // 他人の PR がこれだけ更新されていなければ隠す（quiet: stale）
+export const STALE_DAYS = 60;
 export const KINDS = ['review_request', 'own_pr', 'involved'];
 
 const ts = (s) => (s ? Date.parse(s) : null);
@@ -18,33 +12,27 @@ const isBot = (o) => o?.__typename === 'Bot' || BOT_HINT.test(o?.login || '');
 const trim = (body) => squash(body, TRIM);
 const maxOf = (a, b) => (a == null || b > a ? b : a);
 
-/** 小数 1 桁に丸める。ちょうど半分（0.25、0.75 …）のときは偶数の側へ（0.25 → 0.2、0.75 → 0.8）。 */
 export function round1(x) {
   if (Number.isInteger(x * 4) && Math.abs(x * 4) % 2 === 1) { const lo = Math.floor(x * 10); return (lo % 2 === 0 ? lo : lo + 1) / 10; }
   return Number(x.toFixed(1));
 }
 const daysBetween = (now, t) => (t == null ? null : round1((now - t) / 86_400_000));
 
-/** 1 = 自分宛て、2 = 自分のチーム宛て、0 = どちらでもない。 */
+// 自分（@login）は GitHub と同じく、直後が英数字・_・- でなければ言及とみなす（「@loginさん」は拾い、「@login-bot」は拾わない）。
+// チームは「@slug」と、GitHub の書き方「@org/slug」の両方を見る。
 function mentions(body, me, teams) {
   const b = String(body ?? '').toLowerCase();
   if (new RegExp('@' + me.toLowerCase().replace(/[.*+?^${}()|[\]\\-]/g, '\\$&') + '(?![\\w-])').test(b)) return 1;
   return teams.some((t) => b.includes('@' + t.toLowerCase())) ? 2 : 0;
 }
 
-/**
- * pr: GraphQL の PullRequest。kind: review_request / own_pr / involved。me: 自分の login。teamSlugs: 自分のチームの slug。
- * now: epoch ミリ秒。preReviewOf(repo, number, headSha): 事前レビューのキャッシュの状態を返す関数（review_request だけ呼ぶ）。
- * teamNames: 自分のチームの「org/slug」（言及の見分けに使う）。
- */
 export function prFacts(pr, kind, me, teamSlugs, now, preReviewOf = () => ({ status: 'miss' }), teamNames = []) {
   const mentionable = [...teamSlugs, ...teamNames];
   const head = pr.commits.nodes?.[0]?.commit ?? {};
   const headOid = head.oid ?? null, headAt = ts(head.committedDate);
-  const ci = head.statusCheckRollup?.state ?? null; // SUCCESS / FAILURE / PENDING / ERROR / null
+  const ci = head.statusCheckRollup?.state ?? null;
   const reviews = pr.reviews.nodes, threads = pr.reviewThreads.nodes, comments = pr.comments.nodes;
 
-  // この PR での自分の最後の動き（レビュー、レビューコメント、コメント。自分の PR なら push も）
   // 書きかけで出していないレビュー（PENDING）には submittedAt が無い
   const myTimes = reviews.filter((r) => login(r.author) === me && r.submittedAt).map((r) => ts(r.submittedAt));
   myTimes.push(...comments.filter((c) => login(c.author) === me).map((c) => ts(c.createdAt)));
@@ -150,7 +138,6 @@ export function prFacts(pr, kind, me, teamSlugs, now, preReviewOf = () => ({ sta
       requested_days_ago: reqAt != null ? daysBetween(now, reqAt) : item.created_days_ago,
       my_last_review: myLatest?.state ?? null,
       pushed_since_my_review: !!(myLatest && headAt != null && ts(myLatest.submittedAt) < headAt),
-      // 依頼の後に自分が最後に発言し（正式なレビューでなくコメントでも）、作者がその後に返事も push もしていない: 相手の番
       my_comment_unanswered: !!(myLast != null && (reqAt == null || myLast >= reqAt) && !(headAt != null && myLast < headAt) && !newComments.length && !awaitingMe.length),
       team_request_satisfied: !direct && pr.reviewDecision === 'APPROVED',
       approved_but_ci_failing: approvals.length > 0 && (ci === 'FAILURE' || ci === 'ERROR') && !pr.isDraft,
@@ -159,7 +146,6 @@ export function prFacts(pr, kind, me, teamSlugs, now, preReviewOf = () => ({ sta
     item.requested_at = isoSeconds(reqAt ?? ts(pr.createdAt));
   }
 
-  // tags: ふつうは優先度を下げる事実（bot、draft、作者の番 …）。一覧には残し、どこまで下げるかは判断が決める
   const tags = [];
   if (item.author_is_bot) tags.push('bot_author');
   if (pr.isDraft && !awaitingMe.length && !newComments.length) tags.push('draft');
@@ -171,9 +157,7 @@ export function prFacts(pr, kind, me, teamSlugs, now, preReviewOf = () => ({ sta
   if (kind === 'involved' && !pinged && !newComments.length) tags.push('no_new_activity');
   item.tags = tags;
 
-  // quiet: 一覧にも判断にも出さず、件数だけ数える。ユーザーが「見ない」と決めたものに限る
   const quiet = [];
-  // 他人の PR で、STALE_DAYS のあいだ更新が無く、自分への言及も無い: 置いておかれたもの。自分の PR はこの理由では隠さない
   if (kind !== 'own_pr' && (item.updated_days_ago || 0) >= STALE_DAYS && !pinged) quiet.push('stale');
   // レビュー依頼を受けると自動で subscribe される。他人の PR が UNSUBSCRIBED / IGNORED なのは、ユーザーが自分で通知を切ったということ
   if (kind !== 'own_pr' && ['UNSUBSCRIBED', 'IGNORED'].includes(item.subscription) && !pinged) quiet.push('unsubscribed');
@@ -182,7 +166,6 @@ export function prFacts(pr, kind, me, teamSlugs, now, preReviewOf = () => ({ sta
   return item;
 }
 
-/** mute.txt を読む。1 行に OWNER/REPO#N か PR の URL。「 #」以降と # で始まる行はコメント。 */
 export function parseMuted(text) {
   const keys = new Set();
   for (let line of String(text ?? '').split(/\r?\n/)) {
@@ -194,15 +177,10 @@ export function parseMuted(text) {
   return keys;
 }
 
-/**
- * 集めた PR を、出力（標準出力に出す形）と、保存する形（state/last.json）にまとめる。
- * found: [{ kind, pr }]（review_request → own_pr → involved の順。同じ PR は先に見つかった kind で 1 回だけ）。
- */
 export function assemble({ found, me, teams, now, muted = new Set(), org = null, kinds = KINDS, preReviewOf }) {
   const teamSlugs = teams.map((t) => t.split('/').slice(1).join('/'));
   const items = found.map(({ kind, pr }) => prFacts(pr, kind, me, teamSlugs, now, preReviewOf, teams));
 
-  // 同じリポジトリで同じ依存を上げる bot の PR: 古い方は置き換えられている
   const bumps = new Map();
   for (const i of items) {
     const m = i.author_is_bot ? DEP_BUMP.exec(i.title) : null;
@@ -250,7 +228,6 @@ export function assemble({ found, me, teams, now, muted = new Set(), org = null,
       own_awaiting_my_reply: keys(items.filter((i) => i.kind === 'own_pr' && i.threads_awaiting_me.length)),
       pre_review_hit: keys(rr.filter((i) => !hidden.has(i.key) && pre(i) === 'hit')),
       pre_review_stale: keys(rr.filter((i) => !hidden.has(i.key) && pre(i) === 'stale')),
-      // 新しく事前レビューを書く候補: 作者が人、draft でない、依頼から 30 日以内、自分の番
       pre_review_missing_active: keys(rr.filter((i) => !i.quiet.length && !LOW.some((t) => i.tags.includes(t)) && pre(i) === 'miss')),
     },
     items,
@@ -259,7 +236,6 @@ export function assemble({ found, me, teams, now, muted = new Set(), org = null,
   return { out, snapshot };
 }
 
-/** 標準出力用: quiet な item は要点だけにする（--all なら全部）。 */
 export function compact(items) {
   const keep = ['kind', 'key', 'title', 'url', 'author', 'author_is_bot', 'draft', 'quiet', 'tags', 'review_weight',
     'requested_days_ago', 'updated_days_ago', 'ci', 'mergeable', 'pre_review', 'superseded_by'];

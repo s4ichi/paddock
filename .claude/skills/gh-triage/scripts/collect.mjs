@@ -6,7 +6,7 @@
 //   involved       : 自分がコメントした・言及された PR（自分の PR でもレビュー依頼でもないもの）
 //
 // --kind なしで実行すると、結果を $GH_TRIAGE_CACHE/state/last.json に保存する（Paddock の gh-triage connector が読む）。
-// Paddock には何も送らない（Paddock の側が置き場を読む）。gh（認証済み）が要る。
+// gh（認証済み）が要る。
 //
 //   node collect.mjs [--org ORG] [--days 14] [--limit 100] [--kind KIND]... [--all] [--no-save]
 //                    [--page-size 10] [--workers 6] [--state-dir DIR] [--dump-raw FILE] [--from-raw FILE]
@@ -102,7 +102,6 @@ async function fetchDetails(ids, pageSize, workers) {
   return out;
 }
 
-/** GitHub から取ったままの形: { now, me, teams, ids_by_kind, details }。 */
 async function fetchRaw({ kinds, org, days, limit, pageSize, workers }) {
   const now = new Date();
   const base = 'is:pr is:open archived:false' + (org ? ` org:${org}` : '');
@@ -112,7 +111,6 @@ async function fetchRaw({ kinds, org, days, limit, pageSize, workers }) {
     own_pr: `${base} author:@me sort:updated-desc`,
     involved: `${base} involves:@me -author:@me -review-requested:@me updated:>=${since} sort:updated-desc`,
   };
-  // 自分が誰か・自分のチーム・種類ごとの検索は互いに独立なので、一度に投げる
   const [user, teams, ...lists] = await Promise.all([
     gh(['api', 'user']),
     gh(['api', 'user/teams', '--paginate', '--jq', '.[] | "\\(.organization.login)/\\(.slug)"']),
@@ -123,7 +121,6 @@ async function fetchRaw({ kinds, org, days, limit, pageSize, workers }) {
   return { now: now.toISOString(), me: JSON.parse(user).login, teams: teams.split('\n').filter((l) => l.trim()), ids_by_kind, details };
 }
 
-/** 事前レビューのキャッシュ（pre-review.mjs が書く）の状態を、PR ごとに引けるようにする。 */
 async function preReviewLookup(cache, prs) {
   const metas = new Map();
   await Promise.all(prs.map(async (pr) => {
@@ -138,7 +135,6 @@ async function preReviewLookup(cache, prs) {
   };
 }
 
-/** 「見ない」と決めた PR: mute.txt と、Paddock の画面で「見ない」にしたもの（Paddock が置き場の state/paddock.json に書いている）。 */
 async function loadMuted(cache) {
   const fromPaddock = (await paddockReceipt(cache))?.muted ?? [];
   return parseMuted((await readFile(path.join(cache, 'mute.txt'), 'utf8').catch(() => '')) + '\n' + fromPaddock.join('\n'));
@@ -157,7 +153,6 @@ main(import.meta.url, async (argv) => {
     : await fetchRaw({ kinds, org: a.org, days: a.days ?? 14, limit: a.limit ?? 100, pageSize: a.pageSize ?? 10, workers: a.workers ?? 6 });
   if (a.dumpRaw) await writeFile(a.dumpRaw, JSON.stringify(raw));
 
-  // 複数の検索で見つかった PR は、先の種類にする（review_request > own_pr > involved）
   const kindOf = new Map();
   for (const kind of kinds) for (const id of raw.ids_by_kind[kind] ?? []) if (!kindOf.has(id)) kindOf.set(id, kind);
   const found = [...kindOf].filter(([id]) => raw.details[id]).map(([id, kind]) => ({ kind, pr: raw.details[id] }));
@@ -168,7 +163,6 @@ main(import.meta.url, async (argv) => {
     preReviewOf: await preReviewLookup(cache, found.filter((f) => f.kind === 'review_request').map((f) => f.pr)),
   });
 
-  // 保存したものがボードに出るので、--kind で絞った実行で全体を置き換えない
   out.saved = !a.noSave && !a.kind;
   if (out.saved) await writeAtomic(path.join(a.stateDir ?? path.join(cache, 'state'), 'last.json'), JSON.stringify(snapshot));
   if (!a.all) out.items = compact(out.items);

@@ -22,7 +22,6 @@ test('HTTP の相手は画面だけ: 別の Host・独自ヘッダーの無い P
   const [x] = await p.rows();
   const st = async (r) => (await r).status;
 
-  // 画面でない要求
   assert.equal(await st(p.req('GET', '/api/v1/board', { headers: { host: 'evil.example' } })), 403, '別の Host 名で来たら読ませない');
   assert.equal(await st(p.req('GET', '/', { headers: { host: 'other.example:7502' } })), 403);
   assert.equal(await st(p.req('POST', `/api/v1/items/${x.id}/user`, { body: { status: 'done' } })), 403, '独自ヘッダーの無い POST は受けない');
@@ -32,7 +31,6 @@ test('HTTP の相手は画面だけ: 別の Host・独自ヘッダーの無い P
   assert.deepEqual((await p.rows()).map((r) => r.key), ['x'], '何も変わっていない');
   assert.deepEqual(p.opened, []);
 
-  // 画面: 読める・ユーザーの状態を変えられる
   assert.equal(await st(p.ui('GET', '/')), 200);
   assert.equal(await st(p.ui('POST', `/api/v1/items/${x.id}/user`, { status: 'done' })), 200);
   assert.deepEqual(await p.rows(), []);
@@ -42,7 +40,6 @@ test('外から item を書く口は無い: 以前の token つきの HTTP は�
   const p = await startPaddock(t);
   await p.client('src').snapshot({ source: { title: 'Src' }, sections, items: [item('x')] });
   const S = '/api/v1/sources/src';
-  // 以前の送り手（SDK の connect()、paddock push、gh-triage skill）が送っていた要求。token は、以前の Paddock が作っていた形（16 進 64 文字）
   const token = { authorization: 'Bearer ' + 'a'.repeat(64) };
   const writes = [
     ['PUT', S, { title: 'T' }],
@@ -65,7 +62,6 @@ test('外から item を書く口は無い: 以前の token つきの HTTP は�
     const viaUi = await p.ui(method, pathname, body);
     assert.deepEqual([viaUi.status, CLOSED.test(viaUi.json.error)], [403, true], `画面: ${method} ${pathname}`);
   }
-  // 以前は token で読めたもの
   assert.equal((await p.req('GET', '/api/v1/board', { headers: { ...token, host: 'other.example:7502' } })).status, 403, 'token があっても、画面の Host でなければ読めない');
   for (const pathname of [S + '/items', S + '/items?user_status=muted', S + '/commands']) {
     const r = await p.req('GET', pathname, { headers: token });
@@ -82,7 +78,6 @@ test('外から書く口は無い: socket で待ち受けない・token を作�
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const file = path.join(dir, 'config.json');
   const sock = path.join(dir, 'w.sock');
-  // 以前の設定が残っている設定ファイル
   writeFileSync(file, JSON.stringify({ socket: sock, tokenFile: path.join(dir, 'token'), host: '127.0.0.1' }));
   const config = loadConfig({ data: path.join(dir, 'data'), port: 0, env: { PADDOCK_CONFIG: file } });
   assert.deepEqual([config.retired, 'socket' in config, 'tokenFile' in config], [['socket', 'tokenFile'], false, false], '読まない。残っていることだけ分かる');

@@ -1,5 +1,4 @@
-// 画面に渡す一覧を DB から組み立てる。ここは並べるだけで、item の中身（PR か agent か）は見ない。
-const STALE_FACTOR = 2; // 想定の間隔の 2 倍たっても来なければ「古い」と出す
+const STALE_FACTOR = 2;
 
 const brief = (i, sectionTitle) => ({ id: i.id, source: i.source, name: i.body.name ?? null, title: i.body.title, state: i.body.state ?? null, tone: i.body.tone ?? null, section: sectionTitle ?? i.section });
 
@@ -11,7 +10,6 @@ export function buildBoard(store, { now = Date.now(), all = false, boot = 0 } = 
   const detailNames = new Map();
   for (const d of store.detailNames()) (detailNames.get(d.item_id) ?? detailNames.set(d.item_id, []).get(d.item_id)).push({ name: d.name, title: d.title });
 
-  // links は両方向に見せる（agent から PR へ張ってあれば、PR の行にも agent が出る）。相手がまだ居なければ出さないだけ
   const linked = new Map();
   const link = (from, to, rel, dir) => (linked.get(from.id) ?? linked.set(from.id, []).get(from.id))
     .push({ rel, dir, ...brief(to, sectionOf.get(to.source + '\0' + to.section)?.title) });
@@ -26,7 +24,7 @@ export function buildBoard(store, { now = Date.now(), all = false, boot = 0 } = 
     hidden: {}, user_hidden: {},
   }]));
 
-  const rows = new Map(); // section -> items
+  const rows = new Map();
   for (const i of items) {
     const src = sources.get(i.source);
     const snoozed = i.user.status === 'snoozed' && (i.user.snooze_until ?? 0) > now;
@@ -45,7 +43,6 @@ export function buildBoard(store, { now = Date.now(), all = false, boot = 0 } = 
     });
   }
 
-  // 節が消えたのに item が残っている、という食い違いがあっても item は見せる（節の id を題にする）
   for (const k of rows.keys()) if (!sectionOf.has(k)) {
     const [source, id] = k.split('\0');
     sectionOf.set(k, { source, id, title: id, group: null, pos: 1e9, tone: null, headline: false });
@@ -59,7 +56,6 @@ export function buildBoard(store, { now = Date.now(), all = false, boot = 0 } = 
   return { rev: store.rev(), boot, now, all, sources: [...sources.values()], groups: [...groups.values()].sort((a, b) => a.pos - b.pos) };
 }
 
-/** 1 件の全部（詳細の本文つき）。C-f で開いたときに取りに来る。 */
 export function itemView(store, id) {
   const i = store.itemById(id);
   if (!i) return null;

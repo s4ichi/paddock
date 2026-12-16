@@ -27,12 +27,10 @@ Put the output you obtained in `<paddock>/test/fixtures/`, with secrets and pers
 
 ### 2. Decide six things
 
-Write what you decided in the connector's header comment (so that a later reader can tell why it is the way it is).
+Write what you decided in the connector's header comment, so that a later reader can tell why it is the way it is. Settings go in `docs/configuration.md`, not in the header.
 
 1. **The source name, and whether you can hold the full set.** If each time you know "the full set right now", use `snapshot`; if you only add what arrives, use `upsert` / `remove`. When in doubt, `snapshot` (nothing is left undeleted).
-2. **What to read.** A connector runs inside the Paddock process (there is no way to write items from outside Paddock). For files or commands on the same machine as Paddock, the connector reads them directly.
-   For things collected in a container (a skill doing collection that needs an LLM's judgment or MCP, for example), the collecting side writes files to a shared folder and the connector reads them.
-   Do not make the collecting side rely on a host port or send anything to Paddock. What Paddock returns to the collecting side (muted, how far it has read) is also written by the connector as a file in the same folder. The model is gh-triage.
+2. **What to read.** Files or commands on the machine running Paddock, read directly; or files that a collector elsewhere writes into a shared folder. Section 2 of `docs/connector.md` decides between them, and gh-triage is the model of the second.
 3. **The key.** An identifier that does not change on the data source's side. If there is none, build it from "content that rarely changes" and note in a comment what it is built from. Also write down weaknesses, such as becoming a different item when the title changes.
 4. **Sections and order.** Split sections by "the order the user looks next" (by state, by kind). `pos`: 100s = agents, 200s = PRs, 300s = TODOs, 900s = other.
 5. **How one row looks.** Following "How to show it" below, make a mapping of which value of the data source goes in which field.
@@ -81,12 +79,10 @@ Write `<paddock>/connectors/<name>/index.mjs` by copying demo.
 ### 6. Wire it up
 
 - Add a row to the connector table in `<paddock>/README.md` (source name, what it shows).
-- Write how to configure it (`connectors.<name>` in `config.json`) in the connector's header comment and in `<paddock>/docs/configuration.md`. Rewrite the user's `config.json` only when asked.
+- Write its settings (`connectors.<name>` in `config.json`) in `<paddock>/docs/configuration.md`. Rewrite the user's `config.json` only when asked.
 
 ## What not to do
 
 - Do not change Paddock itself (`src/`, `ui/`, `sdk/`) for a connector's convenience. If a field seems to be missing, first consider whether `details`, `tags` or `data` is enough; if it still is not, tell the user what cannot be expressed.
-- Do not write one source from two connectors.
-- Do not create or restore a way to write from outside Paddock (HTTP, socket, a connector run outside).
-- Do not add dependencies.
+- Do not create a way to write items from outside Paddock (HTTP, a socket, a connector run outside).
 - Do not add writes to the data source (rewriting files, posting comments) unless asked. When you do, make them actions (`commands`) with confirmation.

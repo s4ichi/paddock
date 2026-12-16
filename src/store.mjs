@@ -1,11 +1,8 @@
-// SQLite を開く・移行する・読み書きする。DB に触るのはこのファイルだけ。
-// 「何を入れてよいか」「入れたらどうなるか」は ingest.mjs が決め、ここは行の出し入れに徹する。
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, readdirSync, rmSync, existsSync } from 'node:fs';
 import path from 'node:path';
 
-// 番号の若い順に 1 回ずつ当てる（PRAGMA user_version が当てた数）。当て終えたものは書き換えず、変更は末尾に足す。
-// 列は追加だけにする: 古い connector が送らない列は既定値で埋まり、動き続ける。
+// 既にある DB には PRAGMA user_version の版より後ろだけを当てる。当て終えた版は書き換えず、変更は末尾に足す。
 const MIGRATIONS = [
   `CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
    INSERT INTO meta VALUES ('rev', '0');
@@ -64,7 +61,6 @@ export class Store {
     if (!s) this.#stmts.set(sql, s = this.#db.prepare(sql));
     return s;
   }
-  /** 全部入るか、何も入らないか。入れ子で呼んでも外側の 1 つにまとまる。 */
   tx(fn) {
     if (this.#depth) return fn();
     this.#db.exec('BEGIN IMMEDIATE');
@@ -74,11 +70,9 @@ export class Store {
     finally { this.#depth--; }
   }
 
-  // ---- rev: 画面に出るものが変わるたびに増える番号。画面はこれが変わったときだけ取り直す
   rev() { return Number(this.#q("SELECT value FROM meta WHERE key = 'rev'").get().value); }
   bump() { this.#q("UPDATE meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'rev'").run(); }
 
-  // ---- sources
   source(id) { return sourceOf(this.#q('SELECT * FROM sources WHERE id = ?').get(id)); }
   sources() { return this.#q('SELECT * FROM sources ORDER BY COALESCE(pos, 1e9), created_at').all().map(sourceOf); }
   createSource(id, now) { this.#q('INSERT INTO sources (id, title, created_at) VALUES (?, ?, ?)').run(id, id, now); }
@@ -89,7 +83,6 @@ export class Store {
     this.#q(`UPDATE sources SET ${cols.map((c) => c + ' = ?').join(', ')} WHERE id = ?`).run(...vals, id);
   }
 
-  // ---- sections
   sections(source) {
     return (source ? this.#q('SELECT * FROM sections WHERE source = ? ORDER BY pos').all(source)
       : this.#q('SELECT * FROM sections ORDER BY pos').all()).map(sectionOf);
@@ -102,10 +95,8 @@ export class Store {
     }
   }
 
-  // ---- items
   item(source, key) { return itemOf(this.#q('SELECT * FROM items WHERE source = ? AND key = ?').get(source, key)); }
   itemById(id) { return itemOf(this.#q('SELECT * FROM items WHERE id = ?').get(id)); }
-  /** gone でないもの（includeGone で全部）。source を省くと全 source。 */
   items({ source, includeGone = false } = {}) {
     const where = [source ? 'source = ?' : null, includeGone ? null : 'gone_at IS NULL'].filter(Boolean);
     const sql = 'SELECT * FROM items' + (where.length ? ' WHERE ' + where.join(' AND ') : '') + ' ORDER BY pinned DESC, rank, id';
@@ -126,12 +117,10 @@ export class Store {
     this.#q('UPDATE items SET user_status = ?, snooze_until = ?, pinned = ?, note = ?, user_updated_at = ? WHERE id = ?')
       .run(u.status, u.snooze_until ?? null, Number(!!u.pinned), u.note ?? null, now, id);
   }
-  /** 期限の来た「後で」を戻す。戻した件数。 */
   unsnooze(now) {
     return Number(this.#q("UPDATE items SET user_status = 'open', snooze_until = NULL WHERE user_status = 'snoozed' AND snooze_until IS NOT NULL AND snooze_until <= ?").run(now).changes);
   }
 
-  // ---- details（C-f で開く区画）
   details(itemId) { return this.#q('SELECT name, title, md, updated_at FROM details WHERE item_id = ? ORDER BY pos, name').all(itemId).map((d) => ({ ...d })); }
   detailNames() { return this.#q('SELECT item_id, name, title FROM details ORDER BY pos, name').all(); }
   replaceDetails(itemId, list, now) {
@@ -145,7 +134,6 @@ export class Store {
   }
   deleteDetail(itemId, name) { return Number(this.#q('DELETE FROM details WHERE item_id = ? AND name = ?').run(itemId, name).changes); }
 
-  // ---- commands（Paddock から外へ作用する操作の記録）
   command(id) { return commandOf(this.#q('SELECT * FROM commands WHERE id = ?').get(id)); }
   createCommand(c, now) {
     return Number(this.#q('INSERT INTO commands (executor, type, params, item_id, status, requested_at, started_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
@@ -155,10 +143,6 @@ export class Store {
     this.#q('UPDATE commands SET status = ?, result = ?, error = ?, finished_at = ? WHERE id = ?')
       .run(ok ? 'done' : 'failed', result === undefined ? null : JSON.stringify(result), error ?? null, now, id);
   }
-  /** 受け取り手がいないまま残った操作を失敗にする（後から突然実行されないように）。 */
-
-  // ---- 掃除とバックアップ
-  /** 消えてから長い item と、古い操作の記録を捨てる。「見ない」にした item は、同じものがまた来たときのために残す。 */
   purge(now, { goneDays = 30, commandDays = 30 } = {}) {
     const day = 86_400_000;
     return this.tx(() => {
@@ -168,7 +152,6 @@ export class Store {
       return { items: Number(items), commands: Number(commands) };
     });
   }
-  /** その日の分がまだ無ければ DB を丸ごと写す。source が入れ直せないもの（ユーザーの状態）を守るため。 */
   backup(dir, now, { keep = 7 } = {}) {
     if (this.file === ':memory:') return null;
     mkdirSync(dir, { recursive: true });
