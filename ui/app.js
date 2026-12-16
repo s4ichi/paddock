@@ -122,7 +122,8 @@ function render() {
   $('head').innerHTML = '<b class="brand">Paddock</b>' + heads + '<span class="spacer"></span>'
     + (notice ? `<span class="${notice.bad ? 'bad' : 'ok'}">${esc(notice.text)}</span>` : '')
     + (showAll ? '<span class="warn">Showing hidden</span>' : '')
-    + '<span class="dim"><kbd>C-h</kbd> help</span>';
+    + '<span class="dim"><kbd>C-h</kbd> help</span>'
+    + '<button class="theme" title="Switch light / dark">◐</button>';
 
   for (const i of items()) if (open.has(i.id) && i.details.length && details.get(i.id)?.at !== i.updated_at) loadDetails(i);
 }
@@ -277,6 +278,12 @@ function showHelp() {
     + '</dl><div class="hint">Esc to close</div></div>';
   $('overlay').hidden = false;
 }
+function switchTheme() {
+  const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name=theme-color]').content = theme === 'light' ? '#ffffff' : '#0d1117';
+  localStorage.setItem('theme', theme);
+}
 function overlayKey(e) {
   if (e.key === 'Escape' || (overlay.kind === 'help' && e.ctrlKey && e.key === 'h')) { e.preventDefault(); return close(); }
   if (overlay.kind === 'help') return;
@@ -330,6 +337,7 @@ document.addEventListener('click', (e) => {
     else if (e.target.id === 'overlay') close();
     return;
   }
+  if (e.target.closest('.theme')) return switchTheme();
   const a = e.target.closest('a[href^="http"]');
   if (a) { e.preventDefault(); return openUrl('/api/v1/open', { url: a.href }, a.href); } // window.open が効かない環境があるのでサーバー経由
   const el = e.target.closest('.row');
