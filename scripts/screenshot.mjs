@@ -19,7 +19,8 @@ const VIEWPORT = { width: 1280, height: 800 };
 const SCENES = [
   { name: 'board', steps: [], ready: ROWS_DRAWN },
   { name: 'details', steps: [{ click: ROW_WITH_PRE_REVIEW }, { click: ROW_WITH_ACTION }], ready: detailsLoaded(2) },
-  { name: 'action', steps: [{ click: ROW_WITH_ACTION }, { key: 'a' }], ready: DIALOG_OPEN, viewportOnly: true },
+  { name: 'row', steps: [{ click: ROW_WITH_ACTION }], ready: detailsLoaded(1), view: ROW_WITH_ACTION },
+  { name: 'action', steps: [{ click: ROW_WITH_ACTION }, { key: 'a' }], ready: DIALOG_OPEN, view: ROW_WITH_ACTION },
   { name: 'help', steps: [{ key: 'h', ctrl: true }], ready: "document.querySelector('#overlay:not([hidden]) .keys')", viewportOnly: true },
   { name: 'board-light', theme: 'light', steps: [], ready: ROWS_DRAWN },
 ];
@@ -105,7 +106,8 @@ async function until(scene, what, fn) {
   }
 }
 // 既定はページと同じダーク。テーマは選んでいなければ prefers-color-scheme で決まる
-async function capture(session, url, { name: scene, steps, ready, viewportOnly = false, theme = 'dark' }) {
+// view: その行がヘッダーのすぐ下に来るまでスクロールし、見えている画面を撮る
+async function capture(session, url, { name: scene, steps, ready, viewportOnly = false, view, theme = 'dark' }) {
   const evaluate = async (expression) => {
     const r = await send('Runtime.evaluate', { expression, returnByValue: true }, session);
     if (r.exceptionDetails) throw new Error(`${scene}: ${expression} が例外: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
@@ -128,6 +130,15 @@ async function capture(session, url, { name: scene, steps, ready, viewportOnly =
     })()`));
   }
   await until(scene, ready, () => evaluate(ready));
+  if (view) {
+    await evaluate(`(() => {
+      const row = [...document.querySelectorAll('.row')].find((r) => r.querySelector('.name').textContent === ${JSON.stringify(view)});
+      window.scrollTo(0, row.getBoundingClientRect().top + window.scrollY - document.querySelector('header').offsetHeight - 8);
+    })()`);
+    const shot = await send('Page.captureScreenshot', { format: 'png' }, session);
+    if (pageError) throw new Error(`${scene}: ${pageError}`);
+    return Buffer.from(shot.data, 'base64');
+  }
   await evaluate('window.scrollTo(0, 0)');
   // position: fixed の層（ダイアログの背景）は、ページ全体を撮っても viewport の分しか覆わない
   const size = viewportOnly ? VIEWPORT : (await send('Page.getLayoutMetrics', {}, session)).cssContentSize;
