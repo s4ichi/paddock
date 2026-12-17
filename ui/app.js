@@ -32,7 +32,6 @@ const open = new Set();
 const details = new Map();
 const undos = [];
 const motion = new Map(); // 動きの名前 → 始めた時刻。render が要素を作り直しても続きから動かす
-const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 const $ = (id) => document.getElementById(id);
 const items = () => (board ? board.groups.flatMap((g) => g.sections.flatMap((s) => s.items)) : []);
@@ -69,8 +68,7 @@ function rowHtml(i) {
   const lead = [off ? tag({ text: off, tone: 'dim' }) : '', i.user.pinned ? tag({ text: 'pin', tone: 'info' }) : '', ...(i.tags ?? []).map(tag)].filter(Boolean).join(' ');
   const linked = i.linked.map((l) => `<span class="tag ${l.tone ?? 'dim'}" title="${esc(l.title)}">${esc((l.name ?? l.section) + (l.state ? ': ' + l.state : ''))}</span>`).join(' ');
   const meta = [...(i.badges ?? []).map((b) => `<span class="${b.tone ?? ''}">${esc(b.text)}</span>`), age(i.at)].filter(Boolean).join(' ');
-  const [m, t] = i.id === sel ? moving('sel') : ['', ''];
-  return `<div class="row${i.id === sel ? ' sel' : ''}${off ? ' dimmed' : ''}${m}" data-id="${i.id}"${t}>`
+  return `<div class="row${i.id === sel ? ' sel' : ''}${off ? ' dimmed' : ''}" data-id="${i.id}">`
     + `<span class="dot ${i.tone ?? ''}"></span>`
     + `<span class="name">${i.name ? link(i.url, i.name) : ''}</span>`
     + `<span class="text">${lead ? lead + ' ' : ''}${i.name ? esc(i.title) : link(i.url, i.title)}`
@@ -182,18 +180,16 @@ function move(d) {
   if (!r.length) return;
   const n = r.findIndex((e) => Number(e.dataset.id) === sel);
   sel = Number(r[Math.max(0, Math.min(r.length - 1, n < 0 ? 0 : n + d))].dataset.id);
-  begin('sel');
   render();
   reveal();
 }
 function reveal() {
   const el = document.querySelector('.row.sel');
   if (!el) return;
-  const behavior = calm ? 'instant' : 'smooth';
-  if (sel === Number(rows()[0].dataset.id)) return window.scrollTo({ top: 0, behavior });
+  if (sel === Number(rows()[0].dataset.id)) return window.scrollTo({ top: 0 });
   const top = $('head').offsetHeight + 8, r = el.getBoundingClientRect();
-  if (r.top < top) window.scrollBy({ top: r.top - top, behavior });
-  else if (r.bottom > window.innerHeight - 8) window.scrollBy({ top: r.bottom - window.innerHeight + 8, behavior });
+  if (r.top < top) window.scrollBy({ top: r.top - top });
+  else if (r.bottom > window.innerHeight - 8) window.scrollBy({ top: r.bottom - window.innerHeight + 8 });
 }
 function toggle(id) {
   if (open.has(id)) open.delete(id); else { open.add(id); begin('open:' + id); }
@@ -366,7 +362,6 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('.row');
   if (!el) return;
   sel = Number(el.dataset.id);
-  begin('sel');
   toggle(sel);
 });
 
