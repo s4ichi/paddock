@@ -93,7 +93,7 @@ function detailHtml(i) {
   if ((i.actions ?? []).length) parts.push('<p class="sub">Actions (a): ' + i.actions.map((a) => esc(a.label)).join(' / ') + '</p>');
   const review = `<div class="review">${parts.join('') || '<p class="sub">No details</p>'}</div>`;
   const [m, t] = moving('open:' + i.id);
-  return m ? `<div class="fold"${t}><div>${review}</div></div>` : review;
+  return m ? `<div class="fold"${t}>${review}</div>` : review;
 }
 
 function render() {

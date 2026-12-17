@@ -84,7 +84,7 @@ test('画面: 描く・選ぶ・詳細を開く・済みにする・隠したも
   await until(() => p.opened.length === 1);
   assert.deepEqual([p.opened, ran], [['https://github.com/o/api/pull/1011'], []], 'URL のある行の Enter は開く（操作は a から）');
   key('f');
-  assert.match(main(), /<div class="fold" style="--t:-\d+ms"><div><div class="review">/, '開いた直後の詳細は畳んだ所から伸びる。描き直しても経った時間から続ける');
+  assert.match(main(), /<div class="fold" style="--t:-\d+ms"><div class="review">/, '開いた直後の詳細は畳んだ所から伸びる。描き直しても経った時間から続ける');
   await until(() => main().includes('<h4 class="part">事前レビュー</h4>'));
   assert.match(main(), /重さ: <b>medium<\/b>/);
   assert.match(main(), /<code>ctx\.Done\(\)<\/code>/);
