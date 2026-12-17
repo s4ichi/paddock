@@ -105,7 +105,7 @@ async function until(scene, what, fn) {
     await new Promise((r) => setTimeout(r, RETRY_MS));
   }
 }
-// 既定はページと同じダーク。テーマは選んでいなければ prefers-color-scheme で決まる
+// 既定はページと同じダーク。テーマは選んでいなければ prefers-color-scheme で決まる。動きは止めて、動き終えた画面を撮る
 // view: その行がヘッダーのすぐ下に来るまでスクロールし、見えている画面を撮る
 async function capture(session, url, { name: scene, steps, ready, viewportOnly = false, view, theme = 'dark' }) {
   const evaluate = async (expression) => {
@@ -113,7 +113,7 @@ async function capture(session, url, { name: scene, steps, ready, viewportOnly =
     if (r.exceptionDetails) throw new Error(`${scene}: ${expression} が例外: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
     return r.result.value;
   };
-  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: theme }] }, session);
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: theme }, { name: 'prefers-reduced-motion', value: 'reduce' }] }, session);
   const loaded = loads;
   const nav = await send('Page.navigate', { url }, session);
   if (nav.errorText) throw new Error(`${scene}: ${url} を開けない: ${nav.errorText}`);
