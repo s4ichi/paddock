@@ -82,7 +82,7 @@ Sections that name the same `group` are gathered under the same heading even whe
 | `section` | yes | A section `id` | Which section it goes in |
 | `title` | yes | String (up to 500 characters) | The body text of the row |
 | `name` | | String (up to 120 characters) | Short name at the left of the row (`api#1011`). Becomes a link when there is a `url` |
-| `url` | | URL | Where Enter / a click opens. `javascript:`, `data:`, `file:` and the like are rejected. Paddock opens only destinations allowed in the configuration (below) |
+| `url` | | URL | Where Enter, a double-click on the row, or a click on the linked name or title opens. `javascript:`, `data:`, `file:` and the like are rejected. Paddock opens only destinations allowed in the configuration (below) |
 | `state` | | String (up to 40 characters) | The state word shown on the rows of items linked to this one (`working`) |
 | `tone` | | `bad` red / `warn` yellow / `ok` green / `info` blue / `dim` gray | Color of the dot at the start of the row |
 | `tags` | | Array of `'text'` or `{ text, tone }` (up to 12) | Short boxed tags before the body text (`reply`, `direct`) |
