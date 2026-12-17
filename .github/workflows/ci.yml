@@ -79,9 +79,9 @@ jobs:
           done
           head='|'; sep='|'; cells='|'
           while read -r f; do
-            n=$(basename "$f" .png)
-            head+=" $n |"; sep+=' --- |'
-            cells+=" ![$n](https://github.com/$GH_REPO/blob/$commit/$dir/$n.png?raw=true) |"
+            n=$(basename "$f")
+            head+=" ${n%.*} |"; sep+=' --- |'
+            cells+=" ![${n%.*}](https://github.com/$GH_REPO/blob/$commit/$dir/$n?raw=true) |"
           done <"$RUNNER_TEMP/screenshots.txt"
           printf 'Screenshots of the page at %s, rendered from test/fixtures:\n\n%s\n%s\n%s\n' "${SHA::7}" "$head" "$sep" "$cells" \
             | gh pr comment "$PR" --edit-last --create-if-none --body-file -

@@ -34,7 +34,7 @@ Other commands:
 ```sh
 make dev      # restart when the code changes
 make test     # run the tests
-make screenshot  # draw the page from test/fixtures into screenshots/, one PNG per scene (needs Chrome)
+make screenshot  # draw the page from test/fixtures into screenshots/, one PNG per scene and a GIF of the motion (needs Chrome)
 ```
 
 Every setting and option is in [docs/configuration.md](docs/configuration.md). Press `C-h` on the page to see the keys. Items marked done or snoozed come back to the list when their content changes. Muted items stay hidden.
