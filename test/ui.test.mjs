@@ -36,6 +36,10 @@ async function openPage(t, p) {
   return {
     el, main: () => el('main').innerHTML, head: () => el('head').innerHTML, over: () => el('overlay').innerHTML,
     key: (k, mod = {}) => listeners.keydown({ key: k, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, preventDefault() {}, target: { tagName: 'BODY' }, ...mod }),
+    click: (name) => {
+      const id = el('main').innerHTML.match(new RegExp(`data-id="(\\d+)"[^>]*><span class="dot [^"]*"></span><span class="name">${name}<`))[1];
+      listeners.click({ target: { closest: (s) => (s === '.row' ? { dataset: { id } } : null) } });
+    },
     poll: () => intervals[0](),
   };
 }
@@ -117,6 +121,32 @@ test('画面: 描く・選ぶ・詳細を開く・済みにする・隠したも
   key('u');
   await until(async () => { await poll(); return !/<span class="tag dim">Done<\/span>/.test(main()); });
   assert.deepEqual((await client.items()).map((i) => [i.key, i.user.status]), [['a', 'open'], ['b', 'open'], ['c', 'open']]);
+});
+
+test('画面: 行のクリックは選ぶだけ。詳細を開け閉めするのは f', async (t) => {
+  const p = await startPaddock(t);
+  const client = p.client('src');
+  await client.snapshot({
+    source: { title: 'TODO' },
+    sections: [{ id: 'todo', title: 'やること' }],
+    items: ['alpha', 'bravo'].map((name) => ({ key: name, section: 'todo', name, title: name + ' を片付ける' })),
+  });
+  const { main, key, click } = await openPage(t, p);
+  const selected = (name) => new RegExp(`<div class="row sel[^"]*" data-id="\\d+"[^>]*><span class="dot [^"]*"></span><span class="name">${name}<`).test(main());
+  const opened = (name) => new RegExp(`<span class="name">${name}</span>(?:(?!data-id=).)*class="review"`).test(main());
+
+  await until(() => main().includes('bravo'));
+  key('j');
+  key('f');
+  assert.ok(selected('alpha') && opened('alpha'));
+  click('alpha');
+  assert.ok(opened('alpha'), '詳細が開いた行をクリックしても閉じない');
+  key('f');
+  click('bravo');
+  assert.ok(selected('bravo') && !selected('alpha'), 'クリックした行が選ばれ、前の行は外れる');
+  assert.ok(!main().includes('class="review"'), 'クリックでは詳細を開かない');
+  key('f');
+  assert.ok(opened('bravo'), 'f でクリックした行の詳細が開く');
 });
 
 test('画面: Ctrl+Z で最後の変更を一つずつ取り消す。消音は Ctrl+M', async (t) => {

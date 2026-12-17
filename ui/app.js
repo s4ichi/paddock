@@ -5,7 +5,7 @@ const MOTION_MS = 220;
 const HEADERS = { 'x-paddock': '1', 'content-type': 'application/json' };
 const USER_LABEL = { done: 'Done', snoozed: 'Snoozed', muted: 'Muted' };
 const KEYS = [
-  ['↑↓ j k C-n C-p', 'Select a row'],
+  ['↑↓ j k C-n C-p', 'Select a row (also: click a row)'],
   ['Enter', 'Open the URL, or run the first action (also: double-click a row)'],
   ['o', 'Open the URL'],
   ['f l', 'Open or close the details'],
@@ -362,7 +362,7 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('.row');
   if (!el) return;
   sel = Number(el.dataset.id);
-  toggle(sel);
+  render();
 });
 document.addEventListener('dblclick', (e) => {
   if (overlay || e.target.closest('a[href^="http"]')) return;
