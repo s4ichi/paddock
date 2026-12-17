@@ -15,6 +15,7 @@ const ROW_WITH_PRE_REVIEW = 'api#101';
 const ROW_WITH_ACTION = 'api#1011';
 const ROWS_DRAWN = "document.querySelector('.row')";
 const DIALOG_OPEN = "document.querySelector('#overlay:not([hidden]) .opt')";
+const HELP_OPEN = "document.querySelector('#overlay:not([hidden]) .keys')";
 const detailsLoaded = (count) => `[...document.querySelectorAll('.review')].filter((r) => r.querySelector('h4.part')).length === ${count}`;
 const VIEWPORT = { width: 1280, height: 800 };
 const SCENES = [
@@ -22,14 +23,15 @@ const SCENES = [
   { name: 'details', steps: [{ click: ROW_WITH_PRE_REVIEW }, { click: ROW_WITH_ACTION }], ready: detailsLoaded(2) },
   { name: 'row', steps: [{ click: ROW_WITH_ACTION }], ready: detailsLoaded(1), view: ROW_WITH_ACTION },
   { name: 'action', steps: [{ click: ROW_WITH_ACTION }, { key: 'a' }], ready: DIALOG_OPEN, view: ROW_WITH_ACTION },
-  { name: 'help', steps: [{ key: 'h', ctrl: true }], ready: "document.querySelector('#overlay:not([hidden]) .keys')", viewportOnly: true },
+  { name: 'help', steps: [{ key: 'h', ctrl: true }], ready: HELP_OPEN, viewportOnly: true },
   { name: 'board-light', theme: 'light', steps: [], ready: ROWS_DRAWN },
-  { name: 'motion', view: ROW_WITH_ACTION, ready: ROWS_DRAWN, motion: [{ click: ROW_WITH_ACTION, ready: detailsLoaded(1) }, { key: 'a', ready: DIALOG_OPEN }] },
+  // 上のほうの行を開くと、下の行が押し下げられる様子も見える
+  { name: 'motion', ready: ROWS_DRAWN, motion: [{ click: ROW_WITH_PRE_REVIEW, ready: detailsLoaded(1) }, { key: 'h', ctrl: true, ready: HELP_OPEN }] },
 ];
-// motion の GIF は実際の 2 倍の遅さ（30ms を 6/100 秒で見せる）。ui/style.css の動きは長くて 220ms
-const MOTION_STEP_MS = 30;
+// motion の GIF は実際の 2 倍の遅さ（15ms を 3/100 秒で見せる）。ui/style.css の動きは長くて 220ms
+const MOTION_STEP_MS = 15;
 const MOTION_END_MS = 240;
-const MOTION_FRAME_CS = 6;
+const MOTION_FRAME_CS = 3;
 const MOTION_HOLD_CS = 120;
 const CHROME_NAMES = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'Google Chrome'];
 const CHROME_PATH = [process.env.PATH, '/Applications/Google Chrome.app/Contents/MacOS'].filter(Boolean).join(path.delimiter);
@@ -174,7 +176,7 @@ async function still(session, url, { name, steps, ready, viewportOnly = false, v
 async function motion(session, url, { name, view, ready, motion: moves }) {
   const p = await page(session, url, name, { motion: true });
   await p.ready(ready);
-  await p.view(view);
+  if (view) await p.view(view);
   const frames = [{ png: await p.shoot(), delay: MOTION_HOLD_CS }];
   // 前の操作の動きは止めたまま残る。進めるのはこの操作で始まった動きだけ
   const fresh = '(window.seen ??= new Set(), document.getAnimations().filter((a) => !window.seen.has(a)))';
