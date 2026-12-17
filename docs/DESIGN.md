@@ -95,7 +95,8 @@ connectors/            herdr, gh-triage, logseq, demo
 .claude/skills/        gh-triage (collection scripts and the planning procedure), paddock-connector (how to write a connector)
 ui/                    the page (a generic list; it does not know item kinds)
 scripts/launchd.mjs    keeps it running under launchd on macOS (make agent)
-scripts/screenshot.mjs draws the page from test/fixtures in headless Chrome, one PNG per scene (make screenshot)
+scripts/screenshot.mjs draws the page from test/fixtures in headless Chrome, one PNG per scene and a GIF of the motion (make screenshot)
+scripts/gif.mjs        writes the GIF (PNG frames in, one 256-color palette)
 test/                  make test
 .github/workflows/ci.yml  make test on Node 22.13.0 and the current LTS; screenshots on each pull request, committed to the screenshots branch and shown in a table in a comment
 ```
@@ -116,7 +117,7 @@ Each of these needs a Mac or a decision. When you verify one, remove it from thi
 2. **herdr.** Not connected to a real `hc` or `herdr-app`. Check on a Mac whether `labels` appears in `hc ls --json`, the arguments of `hc run --bg --cwd DIR --label K=V -- <template> <task>`, and where in Herdr.app a started terminal shows up. Decide which templates may be started (the output of `hc templates`).
 3. **Logseq.** Not run against a real graph. The format assumptions are at the top of `connectors/logseq/index.mjs`. Decide how markers are split (NOW and LATER style or not), how far back to show TODOs left in old journals (all of them, for now), whether to hide blocks scheduled for tomorrow or later, and whether Paddock may write to the graph.
 4. **Slack.** No connector yet. Decide whether a connector reads the Slack API inside Paddock, or a skill reads Slack through MCP and writes files for a connector, and which channels and DMs to cover.
-5. **The page in a browser.** Not used by hand in a browser. The tests cover the rendered HTML and key handling, and CI draws the board, opened details, the action dialog and the key help in the dark theme, and the board in the light theme, in headless Chrome (`make screenshot`).
+5. **The page in a browser.** Not used by hand in a browser. The tests cover the rendered HTML and key handling, and CI draws the board, opened details, a row scrolled into view with its details, the action dialog and the key help in the dark theme, and the board in the light theme, in headless Chrome with motion reduced (`make screenshot`). The motion of opening a row and its actions is drawn frame by frame into a GIF, with time stepped by hand. Nobody has watched the motion at real speed in a browser, and smooth scrolling is not drawn at all.
 6. **A container posing as the page** (see "Who can do what"). Decide between dropping traffic from the container to the host on the VM side and requiring a secret the container cannot read (a one-time link and a cookie). Settle it before running Paddock under launchd for good.
 7. **Registration with launchd** (`make agent`). Only the content of the registration is tested.
 8. **gh-triage across a container and the host.** Not yet seen: the rows on the page when the skill runs in a container, and a mute on the page taking effect in the next collection.

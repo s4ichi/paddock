@@ -48,3 +48,14 @@ a{color:inherit;text-decoration:none} a:hover{text-decoration:underline}
 .box pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;overflow:auto;max-height:40vh;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
 .box .hint{color:var(--dim);font-size:11px;margin-top:10px}
 @media (max-width:720px){.row{grid-template-columns:14px 1fr}.row .text,.row .meta{grid-column:2}}
+/* 動き: app.js が動き始めの要素に --t（経った時間、負の値）を付ける。作り直された要素も続きから動く */
+@keyframes fade{from{opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(-6px) scale(.985)}}
+@keyframes fold{from{max-height:0;opacity:0}to{max-height:70vh;opacity:1}}
+@keyframes ring{from{border-color:transparent;background:transparent}}
+.fold{overflow:hidden;animation:fold .22s cubic-bezier(.2,.8,.2,1) var(--t,0s) backwards}
+.row.sel.in{animation:ring .16s ease-out var(--t,0s) both}
+.box.in{animation:rise .18s cubic-bezier(.2,.8,.2,1) var(--t,0s) both}
+#overlay:not([hidden]){animation:fade .16s ease-out}
+header .in{animation:fade .22s ease-out var(--t,0s) both}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}

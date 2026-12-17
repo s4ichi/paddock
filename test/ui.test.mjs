@@ -79,11 +79,12 @@ test('画面: 描く・選ぶ・詳細を開く・済みにする・隠したも
   assert.equal(el('overlay').hidden, true);
 
   key('j');
-  assert.match(main(), /<div class="row sel" data-id="\d+"><span class="dot bad">/);
+  assert.match(main(), /<div class="row sel[^"]*" data-id="\d+"[^>]*><span class="dot bad">/);
   key('Enter');
   await until(() => p.opened.length === 1);
   assert.deepEqual([p.opened, ran], [['https://github.com/o/api/pull/1011'], []], 'URL のある行の Enter は開く（操作は a から）');
   key('f');
+  assert.match(main(), /<div class="fold" style="--t:-\d+ms"><div class="review">/, '開いた直後の詳細は畳んだ所から伸びる。描き直しても経った時間から続ける');
   await until(() => main().includes('<h4 class="part">事前レビュー</h4>'));
   assert.match(main(), /重さ: <b>medium<\/b>/);
   assert.match(main(), /<code>ctx\.Done\(\)<\/code>/);
@@ -107,7 +108,7 @@ test('画面: 描く・選ぶ・詳細を開く・済みにする・隠したも
   key('d');
   await until(() => !main().includes('api#1011'));
   assert.match(head(), /api#1011: Marked done/);
-  assert.match(main(), /<div class="row sel" data-id="\d+"><span class="dot "><\/span><span class="name">web#716/);
+  assert.match(main(), /<div class="row sel[^"]*" data-id="\d+"[^>]*><span class="dot "><\/span><span class="name">web#716/);
   assert.match(main(), /hidden: bot_author 1 · Done 1/);
   key('H');
   await until(() => main().includes('bot の依頼'));
@@ -129,7 +130,7 @@ test('画面: Ctrl+Z で最後の変更を一つずつ取り消す。消音は C
   const { main, head, over, key } = await openPage(t, p);
   const users = async () => Object.fromEntries((await client.items()).map((i) => [i.key, i.user]));
   const shown = (name) => main().includes(`<span class="name">${name}</span>`);
-  const selected = (name) => new RegExp(`<div class="row sel[^"]*" data-id="\\d+"><span class="dot [^"]*"></span><span class="name">${name}<`).test(main());
+  const selected = (name) => new RegExp(`<div class="row sel[^"]*" data-id="\\d+"[^>]*><span class="dot [^"]*"></span><span class="name">${name}<`).test(main());
   const ctrlZ = () => key('z', { ctrlKey: true });
   const mute = () => key('m', { ctrlKey: true });
 

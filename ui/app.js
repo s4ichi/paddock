@@ -1,6 +1,7 @@
 import { md, esc } from '/md.js';
 
 const POLL_MS = 2000;
+const MOTION_MS = 220;
 const HEADERS = { 'x-paddock': '1', 'content-type': 'application/json' };
 const USER_LABEL = { done: 'Done', snoozed: 'Snoozed', muted: 'Muted' };
 const KEYS = [
@@ -30,10 +31,21 @@ let overlay = null;
 const open = new Set();
 const details = new Map();
 const undos = [];
+const motion = new Map(); // 動きの名前 → 始めた時刻。render が要素を作り直しても続きから動かす
+const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 const $ = (id) => document.getElementById(id);
 const items = () => (board ? board.groups.flatMap((g) => g.sections.flatMap((s) => s.items)) : []);
 const selected = () => items().find((i) => i.id === sel);
+
+function begin(name) { motion.set(name, Date.now()); }
+/** 動いている間は [class, 経った時間だけ先へ進める style]。止まっていれば空 */
+function moving(name) {
+  const t = motion.get(name), e = Date.now() - (t ?? 0);
+  if (t == null || e >= MOTION_MS) { motion.delete(name); return ['', '']; }
+  return [' in', ` style="--t:-${e}ms"`];
+}
+const classed = (cls, name) => { const [m, t] = moving(name); return `class="${cls}${m}"${t}`; };
 
 async function post(path, body) {
   try {
@@ -57,7 +69,8 @@ function rowHtml(i) {
   const lead = [off ? tag({ text: off, tone: 'dim' }) : '', i.user.pinned ? tag({ text: 'pin', tone: 'info' }) : '', ...(i.tags ?? []).map(tag)].filter(Boolean).join(' ');
   const linked = i.linked.map((l) => `<span class="tag ${l.tone ?? 'dim'}" title="${esc(l.title)}">${esc((l.name ?? l.section) + (l.state ? ': ' + l.state : ''))}</span>`).join(' ');
   const meta = [...(i.badges ?? []).map((b) => `<span class="${b.tone ?? ''}">${esc(b.text)}</span>`), age(i.at)].filter(Boolean).join(' ');
-  return `<div class="row${i.id === sel ? ' sel' : ''}${off ? ' dimmed' : ''}" data-id="${i.id}">`
+  const [m, t] = i.id === sel ? moving('sel') : ['', ''];
+  return `<div class="row${i.id === sel ? ' sel' : ''}${off ? ' dimmed' : ''}${m}" data-id="${i.id}"${t}>`
     + `<span class="dot ${i.tone ?? ''}"></span>`
     + `<span class="name">${i.name ? link(i.url, i.name) : ''}</span>`
     + `<span class="text">${lead ? lead + ' ' : ''}${i.name ? esc(i.title) : link(i.url, i.title)}`
@@ -78,7 +91,9 @@ function detailHtml(i) {
   if (i.linked.length) parts.push('<p class="sub">Related: ' + i.linked.map((l) => esc([l.name, l.title, l.state].filter(Boolean).join(' · '))).join(' / ') + '</p>');
   if (i.user.note) parts.push('<p class="sub">Note: ' + esc(i.user.note) + '</p>');
   if ((i.actions ?? []).length) parts.push('<p class="sub">Actions (a): ' + i.actions.map((a) => esc(a.label)).join(' / ') + '</p>');
-  return `<div class="review">${parts.join('') || '<p class="sub">No details</p>'}</div>`;
+  const review = `<div class="review">${parts.join('') || '<p class="sub">No details</p>'}</div>`;
+  const [m, t] = moving('open:' + i.id);
+  return m ? `<div class="fold"${t}>${review}</div>` : review;
 }
 
 function render() {
@@ -120,7 +135,7 @@ function render() {
   const heads = board.groups.flatMap((g) => g.sections).filter((s) => s.headline)
     .map((s) => `<span class="count ${s.tone ?? ''}"><b>${s.items.length}</b>${esc(s.title)}</span>`).join('');
   $('head').innerHTML = '<b class="brand">Paddock</b>' + heads + '<span class="spacer"></span>'
-    + (notice ? `<span class="${notice.bad ? 'bad' : 'ok'}">${esc(notice.text)}</span>` : '')
+    + (notice ? `<span ${classed(notice.bad ? 'bad' : 'ok', 'notice')}>${esc(notice.text)}</span>` : '')
     + (showAll ? '<span class="warn">Showing hidden</span>' : '')
     + '<span class="dim"><kbd>C-h</kbd> help</span>'
     + '<button class="theme" title="Switch light / dark">◐</button>';
@@ -141,6 +156,7 @@ async function loadDetails(i) {
 
 function say(text, bad = false) {
   notice = { text, bad };
+  begin('notice');
   render();
   setTimeout(() => { if (notice && notice.text === text) { notice = null; render(); } }, 5000);
 }
@@ -166,19 +182,21 @@ function move(d) {
   if (!r.length) return;
   const n = r.findIndex((e) => Number(e.dataset.id) === sel);
   sel = Number(r[Math.max(0, Math.min(r.length - 1, n < 0 ? 0 : n + d))].dataset.id);
+  begin('sel');
   render();
   reveal();
 }
 function reveal() {
   const el = document.querySelector('.row.sel');
   if (!el) return;
-  if (sel === Number(rows()[0].dataset.id)) return window.scrollTo(0, 0);
+  const behavior = calm ? 'instant' : 'smooth';
+  if (sel === Number(rows()[0].dataset.id)) return window.scrollTo({ top: 0, behavior });
   const top = $('head').offsetHeight + 8, r = el.getBoundingClientRect();
-  if (r.top < top) window.scrollBy(0, r.top - top);
-  else if (r.bottom > window.innerHeight - 8) window.scrollBy(0, r.bottom - window.innerHeight + 8);
+  if (r.top < top) window.scrollBy({ top: r.top - top, behavior });
+  else if (r.bottom > window.innerHeight - 8) window.scrollBy({ top: r.bottom - window.innerHeight + 8, behavior });
 }
 function toggle(id) {
-  if (open.has(id)) open.delete(id); else open.add(id);
+  if (open.has(id)) open.delete(id); else { open.add(id); begin('open:' + id); }
   render();
 }
 
@@ -233,12 +251,14 @@ function primary(i) {
   else if ((i.actions ?? []).length) runAction({ item: i }, i.actions[0]);
 }
 
+const box = () => `<div ${classed('box', 'box')}>`;
 function close() { overlay = null; $('overlay').hidden = true; $('overlay').innerHTML = ''; }
 function showList(title, options) {
   if (!options.length) return say('No actions');
   overlay = { kind: 'list', options, at: 0 };
+  begin('box');
   const draw = () => {
-    $('overlay').innerHTML = `<div class="box"><h3>${esc(title)}</h3>`
+    $('overlay').innerHTML = `${box()}<h3>${esc(title)}</h3>`
       + options.map((o, n) => `<div class="opt${n === overlay.at ? ' sel' : ''}" data-n="${n}"><span class="dim">${n + 1}</span><span>${esc(o.label)}</span><span class="sub">${esc(o.hint ?? '')}</span></div>`).join('')
       + '<div class="hint">Number or ↑↓ + Enter to choose · Esc to cancel</div></div>';
   };
@@ -256,7 +276,8 @@ function showForm(title, fields, submit) {
     close();
     submit(values);
   } };
-  $('overlay').innerHTML = `<div class="box"><h3>${esc(title)}</h3>`
+  begin('box');
+  $('overlay').innerHTML = `${box()}<h3>${esc(title)}</h3>`
     + fields.map((f) => `<label for="f-${esc(f.name)}">${esc(f.label)}${f.required ? ' *' : ''}</label>` + (f.multiline
       ? `<textarea id="f-${esc(f.name)}" placeholder="${esc(f.placeholder ?? '')}">${esc(f.value ?? '')}</textarea>`
       : `<input id="f-${esc(f.name)}" value="${esc(f.value ?? '')}" placeholder="${esc(f.placeholder ?? '')}">`)).join('')
@@ -266,14 +287,16 @@ function showForm(title, fields, submit) {
 }
 function showConfirm(preview, yes) {
   overlay = { kind: 'confirm', yes: () => { close(); yes(); } };
-  $('overlay').innerHTML = `<div class="box"><h3>Run ${esc(preview.label)}?</h3>`
+  begin('box');
+  $('overlay').innerHTML = `${box()}<h3>Run ${esc(preview.label)}?</h3>`
     + `<div class="sub">${esc(preview.type)}</div><pre>${esc(Object.entries(preview.params).map(([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`).join('\n') || '(no parameters)')}</pre>`
     + '<div class="hint">Enter to run · Esc to cancel</div></div>';
   $('overlay').hidden = false;
 }
 function showHelp() {
   overlay = { kind: 'help' };
-  $('overlay').innerHTML = '<div class="box"><h3>Keys</h3><dl class="keys">'
+  begin('box');
+  $('overlay').innerHTML = box() + '<h3>Keys</h3><dl class="keys">'
     + KEYS.map(([k, what]) => `<dt>${k.split(' ').map((x) => `<kbd>${esc(x)}</kbd>`).join('')}</dt><dd>${esc(what)}</dd>`).join('')
     + '</dl><div class="hint">Esc to close</div></div>';
   $('overlay').hidden = false;
@@ -343,6 +366,7 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('.row');
   if (!el) return;
   sel = Number(el.dataset.id);
+  begin('sel');
   toggle(sel);
 });
 

@@ -2,7 +2,7 @@
 
 A local board that puts agents, pull requests and TODOs on one screen and lets you act on them from there.
 
-![The board, then a pre-review opened, the actions of a row and the key help, drawn from test/fixtures](docs/screenshot.gif)
+![The board, then a row with its details opened, the actions of that row and the key help, drawn from test/fixtures](docs/screenshot.gif)
 
 Paddock does not interpret what it shows. **Connectors** watch the sources and put items in; Paddock lays the items out and remembers what you did with them (done, snoozed, muted).
 
@@ -34,7 +34,7 @@ Other commands:
 ```sh
 make dev      # restart when the code changes
 make test     # run the tests
-make screenshot  # draw the page from test/fixtures into screenshots/, one PNG per scene (needs Chrome)
+make screenshot  # draw the page from test/fixtures into screenshots/, one PNG per scene and a GIF of the motion (needs Chrome)
 ```
 
 Every setting and option is in [docs/configuration.md](docs/configuration.md). Press `C-h` on the page to see the keys. Items marked done or snoozed come back to the list when their content changes. Muted items stay hidden.
