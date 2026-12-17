@@ -6,7 +6,7 @@ const HEADERS = { 'x-paddock': '1', 'content-type': 'application/json' };
 const USER_LABEL = { done: 'Done', snoozed: 'Snoozed', muted: 'Muted' };
 const KEYS = [
   ['↑↓ j k C-n C-p', 'Select a row'],
-  ['Enter', 'Open the URL, or run the first action'],
+  ['Enter', 'Open the URL, or run the first action (also: double-click a row)'],
   ['o', 'Open the URL'],
   ['f l', 'Open or close the details'],
   ['d', 'Done'],
@@ -363,6 +363,14 @@ document.addEventListener('click', (e) => {
   if (!el) return;
   sel = Number(el.dataset.id);
   toggle(sel);
+});
+document.addEventListener('dblclick', (e) => {
+  if (overlay || e.target.closest('a[href^="http"]')) return;
+  const el = e.target.closest('.row');
+  if (!el) return;
+  sel = Number(el.dataset.id);
+  const cur = selected();
+  if (cur) primary(cur);
 });
 
 poll();
