@@ -2,7 +2,7 @@
 
 A local board that puts agents, pull requests and TODOs on one screen and lets you act on them from there.
 
-![The board, then a row with its details opened, the actions of that row and the key help, drawn from test/fixtures](docs/screenshot.gif)
+![The board as a row's pre-review unfolds and the key help comes up, at half speed, drawn from test/fixtures](docs/screenshot.gif)
 
 Paddock does not interpret what it shows. **Connectors** watch the sources and put items in; Paddock lays the items out and remembers what you did with them (done, snoozed, muted).
 
