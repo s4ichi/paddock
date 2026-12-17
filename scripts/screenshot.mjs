@@ -20,13 +20,13 @@ const detailsLoaded = (count) => `[...document.querySelectorAll('.review')].filt
 const VIEWPORT = { width: 1280, height: 800 };
 const SCENES = [
   { name: 'board', steps: [], ready: ROWS_DRAWN },
-  { name: 'details', steps: [{ click: ROW_WITH_PRE_REVIEW }, { click: ROW_WITH_ACTION }], ready: detailsLoaded(2) },
-  { name: 'row', steps: [{ click: ROW_WITH_ACTION }], ready: detailsLoaded(1), view: ROW_WITH_ACTION },
-  { name: 'action', steps: [{ click: ROW_WITH_ACTION }, { key: 'a' }], ready: DIALOG_OPEN, view: ROW_WITH_ACTION },
+  { name: 'details', steps: [{ click: ROW_WITH_PRE_REVIEW }, { key: 'f' }, { click: ROW_WITH_ACTION }, { key: 'f' }], ready: detailsLoaded(2) },
+  { name: 'row', steps: [{ click: ROW_WITH_ACTION }, { key: 'f' }], ready: detailsLoaded(1), view: ROW_WITH_ACTION },
+  { name: 'action', steps: [{ click: ROW_WITH_ACTION }, { key: 'f' }, { key: 'a' }], ready: DIALOG_OPEN, view: ROW_WITH_ACTION },
   { name: 'help', steps: [{ key: 'h', ctrl: true }], ready: HELP_OPEN, viewportOnly: true },
   { name: 'board-light', theme: 'light', steps: [], ready: ROWS_DRAWN },
   // 上のほうの行を開くと、下の行が押し下げられる様子も見える
-  { name: 'motion', ready: ROWS_DRAWN, motion: [{ click: ROW_WITH_PRE_REVIEW, ready: detailsLoaded(1) }, { key: 'h', ctrl: true, ready: HELP_OPEN }] },
+  { name: 'motion', steps: [{ click: ROW_WITH_PRE_REVIEW }], ready: ROWS_DRAWN, motion: [{ key: 'f', ready: detailsLoaded(1) }, { key: 'h', ctrl: true, ready: HELP_OPEN }] },
 ];
 // motion の GIF は実際の 2 倍の遅さ（15ms を 3/100 秒で見せる）。ui/style.css の動きは長くて 220ms
 const MOTION_STEP_MS = 15;
@@ -173,8 +173,9 @@ async function still(session, url, { name, steps, ready, viewportOnly = false, v
 }
 
 // 操作のたびに、ページの動きをすべて止めて MOTION_STEP_MS ずつ進めて撮る。時計に頼らないので、毎回同じコマになる
-async function motion(session, url, { name, view, ready, motion: moves }) {
+async function motion(session, url, { name, steps, view, ready, motion: moves }) {
   const p = await page(session, url, name, { motion: true });
+  for (const step of steps) await p.act(step);
   await p.ready(ready);
   if (view) await p.view(view);
   const frames = [{ png: await p.shoot(), delay: MOTION_HOLD_CS }];
