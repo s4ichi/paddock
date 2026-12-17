@@ -133,7 +133,11 @@ async function capture(session, url, { name: scene, steps, ready, viewportOnly =
   if (view) {
     await evaluate(`(() => {
       const row = [...document.querySelectorAll('.row')].find((r) => r.querySelector('.name').textContent === ${JSON.stringify(view)});
-      window.scrollTo(0, row.getBoundingClientRect().top + window.scrollY - document.querySelector('header').offsetHeight - 8);
+      const head = document.querySelector('header').offsetHeight;
+      window.scrollTo(0, row.getBoundingClientRect().top + window.scrollY - head - 8);
+      // ページの終わりで止まると、ヘッダーの下端に行がかかって半分隠れる。そのときはその行が見えるところまで戻す
+      const hidden = [...document.querySelectorAll('main > *')].find((e) => { const r = e.getBoundingClientRect(); return r.top < head && r.bottom > head; });
+      if (hidden) window.scrollBy(0, hidden.getBoundingClientRect().top - head - 8);
     })()`);
     const shot = await send('Page.captureScreenshot', { format: 'png' }, session);
     if (pageError) throw new Error(`${scene}: ${pageError}`);
