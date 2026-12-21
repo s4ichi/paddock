@@ -72,7 +72,7 @@ export default defineConnector({
     const seen = new Map();   // 状態が最後に変わった時刻。hc が status_ms を返さないときの控え
     const titles = new Map();
     const git = new Map();
-    let note = null;
+    let note; // 注記は DB に残る。最初の回は必ず書いて、前の起動のものを残さない
 
     await ctx.paddock.describe({
       pos: 100,
