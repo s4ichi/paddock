@@ -1,8 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchArgs } from '../connectors/herdr/index.mjs';
+import { loadConfig } from '../src/config.mjs';
+import { createPaddock } from '../src/server.mjs';
 import { startPaddock, until } from './helpers.mjs';
 
 const fx = (f) => path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', f);
@@ -34,6 +38,23 @@ test('herdr: 端末が agent の item になる（節・並び・タイトル・
   const detail = (await p.ui('GET', `/api/v1/items/${t1.id}`)).json.details[0].md;
   assert.match(detail, /\*\*Working directory\*\* \/src\/dotfiles/);
   assert.match(detail, /\*\*Terminal \/ pane\*\* t1 \/ p1/);
+});
+
+test('herdr: 前の起動で残った注記は、GUI を読めた最初の回で消える', async (t) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'paddock-herdr-'));
+  let open = null;
+  t.after(async () => { await open?.close(); rmSync(dir, { recursive: true, force: true }); });
+  const start = async (appSnapshot) => {
+    const config = loadConfig({ data: dir, port: 0, env: { PADDOCK_CONFIG: path.join(dir, 'none.json') } });
+    open = await createPaddock({ ...config, connectors: { herdr: { hcSnapshot: fx('hc.json'), appSnapshot, git: false, intervalSec: 60 } } }, { log: () => {} });
+    await open.connectors.running[0].settled;
+    return open.store.source('herdr').note;
+  };
+
+  assert.match(await start(path.join(dir, 'no-window.json')), /^Could not read the GUI state, showing the hc status: /);
+  await open.close();
+  open = null;
+  assert.equal(await start(fx('app.json')), null, '注記は DB に残るので、起動し直した後の最初の回でも書き直す');
 });
 
 test('herdr: 「新しいセッション」は必ず確認を挟む（確認の前には何も起こさない）', async (t) => {
