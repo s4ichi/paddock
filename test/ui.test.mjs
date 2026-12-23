@@ -36,10 +36,13 @@ async function openPage(t, p) {
   return {
     el, main: () => el('main').innerHTML, head: () => el('head').innerHTML, over: () => el('overlay').innerHTML,
     key: (k, mod = {}) => listeners.keydown({ key: k, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, preventDefault() {}, target: { tagName: 'BODY' }, ...mod }),
-    click: (name) => {
-      const id = el('main').innerHTML.match(new RegExp(`data-id="(\\d+)"[^>]*><span class="dot [^"]*"></span><span class="name">${name}<`))[1];
-      listeners.click({ target: { closest: (s) => (s === '.row' ? { dataset: { id } } : null) } });
+    // detail は続けて押した回数。描き直しで行の要素が入れ替わると、ブラウザは dblclick を出さない
+    click: (name, detail = 1) => {
+      const id = el('main').innerHTML.match(new RegExp(`data-id="(\\d+)"[^>]*><span class="dot [^"]*"></span><span class="name">(?:<a [^>]*>)?${name}<`))[1];
+      listeners.click({ detail, target: { closest: (s) => (s === '.row' ? { dataset: { id } } : null) } });
     },
+    clickLink: (href, detail = 1) => listeners.click({ detail, preventDefault() {}, target: { closest: (s) => (s.startsWith('a[') ? { href } : null) } }),
+    clickBackdrop: () => listeners.click({ detail: 1, target: { id: 'overlay', closest: () => null } }),
     poll: () => intervals[0](),
   };
 }
@@ -147,6 +150,52 @@ test('画面: 行のクリックは選ぶだけ。詳細を開け閉めするの
   assert.ok(!main().includes('class="review"'), 'クリックでは詳細を開かない');
   key('f');
   assert.ok(opened('bravo'), 'f でクリックした行の詳細が開く');
+});
+
+test('画面: 行のダブルクリックは Enter と同じ。URL を開くか、最初の操作を実行する', async (t) => {
+  const p = await startPaddock(t);
+  const ran = [];
+  p.paddock.commands.register('src.focus', async ({ terminal }) => { ran.push(terminal); return {}; });
+  const url = 'https://github.com/o/api/pull/1011';
+  await p.client('src').snapshot({
+    source: { title: 'TODO' },
+    sections: [{ id: 'todo', title: 'やること' }],
+    items: [
+      { key: 'pr', section: 'todo', name: 'pr', title: 'URL のある行', url },
+      { key: 'agent', section: 'todo', name: 'agent', title: '操作だけの行', actions: [{ id: 'focus', label: 'Open', type: 'src.focus', params: { terminal: 't1' } }] },
+      { key: 'plain', section: 'todo', name: 'plain', title: '何もない行' },
+    ],
+  });
+  const { main, head, over, key, click, clickLink, clickBackdrop } = await openPage(t, p);
+  const settled = () => new Promise((r) => setTimeout(r, 100));
+  await until(() => main().includes('plain'));
+
+  click('agent');
+  await settled();
+  assert.deepEqual([p.opened, ran], [[], []], '1 回のクリックでは何も実行しない');
+  click('agent', 2);
+  await until(() => head().includes('Open: done'));
+  assert.deepEqual([p.opened, ran], [[], ['t1']]);
+
+  click('pr');
+  click('pr', 2);
+  await until(() => p.opened.length);
+  assert.deepEqual([p.opened.splice(0), ran], [[url], ['t1']]);
+
+  clickLink(url);
+  clickLink(url, 2);
+  await until(() => p.opened.length);
+  await settled();
+  assert.deepEqual(p.opened, [url], 'リンクのダブルクリックで二つ開かない');
+
+  click('plain');
+  click('agent', 2);
+  key('h', { ctrlKey: true });
+  assert.match(over(), /class="keys"/);
+  clickBackdrop();
+  click('agent', 2);
+  await settled();
+  assert.deepEqual([p.opened, ran], [[url], ['t1']], '1 回目が別の行やダイアログなら実行しない');
 });
 
 test('画面: Ctrl+Z で最後の変更を一つずつ取り消す。消音は Ctrl+M', async (t) => {
