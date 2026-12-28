@@ -349,7 +349,10 @@ document.addEventListener('keydown', (e) => {
   };
   if (keys[e.key]) { e.preventDefault(); keys[e.key](); }
 });
+let clicked = null; // 直前のクリックが当たった行
 document.addEventListener('click', (e) => {
+  const before = clicked;
+  clicked = null;
   if (overlay) {
     const opt = e.target.closest('.opt');
     if (opt) overlay.pick(Number(opt.dataset.n));
@@ -358,19 +361,14 @@ document.addEventListener('click', (e) => {
   }
   if (e.target.closest('.theme')) return switchTheme();
   const a = e.target.closest('a[href^="http"]');
-  if (a) { e.preventDefault(); return openUrl('/api/v1/open', { url: a.href }, a.href); } // window.open が効かない環境があるのでサーバー経由
+  if (a) { e.preventDefault(); return e.detail > 1 ? undefined : openUrl('/api/v1/open', { url: a.href }, a.href); } // window.open が効かない環境があるのでサーバー経由
   const el = e.target.closest('.row');
   if (!el) return;
-  sel = Number(el.dataset.id);
+  sel = clicked = Number(el.dataset.id);
   render();
-});
-document.addEventListener('dblclick', (e) => {
-  if (overlay || e.target.closest('a[href^="http"]')) return;
-  const el = e.target.closest('.row');
-  if (!el) return;
-  sel = Number(el.dataset.id);
+  // render が行の要素を作り直すので dblclick は届かない。同じ行への 2 回目のクリックで見分ける
   const cur = selected();
-  if (cur) primary(cur);
+  if (e.detail === 2 && before === sel && cur) primary(cur);
 });
 
 poll();
