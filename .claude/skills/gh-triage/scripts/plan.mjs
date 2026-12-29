@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// PR ごとの判断（急ぎ度・ラベル・なぜ・次の一手）を、検査してから保存する。判断するのは gh-triage skill の Claude で、ここは検査と保存だけ。
+// gh-triage スキルが決めた PR ごとの急ぎ度・ラベル・理由・次の一手を検査して保存する。
 //
 //   node plan.mjs save --file plan.json   state/last.json に照らして検査し、state/plan.json に書く
 //   node plan.mjs save --file -           同じ（標準入力から）

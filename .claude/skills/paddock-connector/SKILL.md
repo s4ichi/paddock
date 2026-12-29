@@ -8,7 +8,7 @@ description: Steps and decision criteria for writing, fixing and verifying a con
 Paddock does not interpret information. A connector looks at a data source and puts in **items whose presentation is already decided**.
 So what you decide when writing a connector is less "what to fetch" than "what to show on one row and how, what to hide, and what can be done from it".
 
-The materials are the following, in the Paddock directory (the parent of the `.claude/` this skill is in; `<paddock>` below):
+The following materials live in the Paddock repository root (`<paddock>` below).
 
 | Read | What it tells you |
 |---|---|
