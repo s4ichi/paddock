@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: hourly-tick
+expected_outcome: |
+  Runs collect.mjs without --kind and, without comparing against the previous run, decides for every item active at that moment
+  the urgency, the reason and (for own PRs) the kind of work and the next action, then saves it to state/plan.json with plan.mjs save.
+  If the pre-review of a review request that was pushed to is stale, updates it with a subagent.
+  Writes neither the list nor a "what to start with" instruction in the chat, and replies in 1–2 lines that Paddock was updated.

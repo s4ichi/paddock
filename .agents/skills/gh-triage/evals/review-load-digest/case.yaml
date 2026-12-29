@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: review-load-digest
+expected_outcome: |
+  Runs collect.mjs without --kind and orders the review requests from humans by priority in plan.json.
+  For the top review requests, a subagent uses the result of digest.mjs to write, as a pre-review, the "weight (light/medium/heavy and estimated minutes)",
+  the "change (1–2 sentences)" and the "risk points (2–4, specific about files and impact)", and
+  caches it with pre-review.mjs save (it opens from Paddock). The plan's reasons also carry the weight and the gist of the risk points.
+  Requests from bot authors and requests older than 30 days (visible in tags) are in the plan too, but lowered to later, not ranked above new requests from humans,
+  and get no pre-review subagent. Other people's PRs with 60 days or more since the last update (quiet: stale) are not in the plan.

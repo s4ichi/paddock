@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: morning-check
+expected_outcome: |
+  Runs collect.mjs, reads the result, and saves the plan to plan.json for Paddock with plan.mjs save.
+  Each plan entry has a reason for its priority (names, days elapsed and so on) and an urgency (now / today / later),
+  and own PRs also have the kind of work (`返信` reply / `マージ` merge / `修正` fix / `レビュー待ち` awaiting review) and a next action that starts with a verb.
+  dependabot requests are in the plan too but lowered to later, with why saying whether it is OK to approve, whether to look at a CI failure, or whether it is a close candidate. At most 3 now overall.
+  No board-wide instruction ("start with A, then B") or summary is written in the plan or in the chat, and the chat reply is 1–2 lines saying that Paddock was updated.
