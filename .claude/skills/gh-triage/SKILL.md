@@ -7,19 +7,19 @@ argument-hint: "[--org ORG] [reviews only | my PRs only | show everything | no p
 # gh-triage: decide what to do now on GitHub and put it on Paddock
 
 The goal is to turn scattered GitHub notifications into a list where what to do next is obvious at a glance.
-**The list lives on Paddock** (http://paddock.localhost:7502). This skill writes the following three things to the cache directory (`$GH_TRIAGE_CACHE`; if unset, `.cache/gh-triage` under the directory where Claude Code was started), and Paddock's `gh-triage` connector turns them into rows:
+**The list lives on Paddock** (http://paddock.localhost:7502). This skill writes the following three things to the cache directory (`$GH_TRIAGE_CACHE`, resolved below), and Paddock's `gh-triage` connector turns them into rows:
 
 - `state/last.json` … the facts the scripts collected (written by `collect.mjs`)
-- `state/plan.json` … this skill's (Claude's) plan for each PR: urgency, kind of work, why, next action, order (written by `plan.mjs`)
+- `state/plan.json` … this skill's plan for each PR: urgency, kind of work, why, next action, order (written by `plan.mjs`)
 - `pre-review/` … pre-reviews written by subagents (written by `pre-review.mjs`)
 
 Paddock reads the cache directory every few seconds. The plan and the pre-review open in the row's details on Paddock (f). So do not copy the list or the pre-reviews into the chat. The chat reply is just the few lines in step 5.
 
 **Write only per-PR rows.** Do not write board-wide instructions such as "start with A, then B" or a prose "summary" of counts, on Paddock or in the chat (the user decided they are not needed). Paddock shows the quiet counts straight from the facts.
 
-No numeric scores. The scripts return facts (who is waiting on whom, CI, approvals, pushes, cache state), and Claude decides the priority by the principles in this document. There is no comparison with the previous run (no list of changes). Every run judges the whole picture as of that moment.
+No numeric scores. The scripts return facts (who is waiting on whom, CI, approvals, pushes, cache state). Use the principles in this document to decide the priority from the current snapshot.
 
-The scripts are in `scripts/` under this skill's base directory (`<skill-dir>/scripts/` below; they run on Node).
+The scripts are in `scripts/` under this skill's base directory (`<skill-dir>/scripts/` below; they run on Node). Create a temporary directory for `SCRATCH` and reuse its absolute path throughout the run.
 
 ## Steps
 
@@ -33,7 +33,7 @@ node <skill-dir>/scripts/collect.mjs > "$SCRATCH/triage.json"
 
 - Takes 10–20 seconds (it searches for IDs first, then fetches details 10 at a time with 6 workers). A Bash timeout of 120000 is enough. On `HTTP 502` use `--page-size 5`; if you hit the rate limit use `--workers 2`.
 - Reading order: `.summary` → items whose `quiet` is empty (active). Items with `quiet` are compressed, and the counts in `.summary` are enough for them. Field meanings are in `references/facts.md`.
-- **Do not pass `--kind`.** A run with `--kind` does not save the snapshot (so that the whole of Paddock is not replaced by a part of it). Even when asked for "reviews only" or "my PRs only", collect everything, put the plan for everything on Paddock, and narrow only the chat reply to that scope. An org name in `$ARGUMENTS` becomes `--org`; "show everything" becomes `--all`. In scheduled runs, keep the arguments fixed.
+- **Do not pass `--kind`.** A run with `--kind` does not save the snapshot (so that the whole of Paddock is not replaced by a part of it). Even when asked for "reviews only" or "my PRs only", collect everything, put the plan for everything on Paddock, and narrow only the chat reply to that scope. An org name supplied by the user becomes `--org`. Use `--all` for "show everything". In scheduled runs, keep the arguments fixed.
 
 ### 2. Decide (from the facts)
 
@@ -114,9 +114,7 @@ Pre-reviews: 1 new, 1 updated
 
 - `gh auth status` must pass. If it fails, relay the error as is, point to `gh auth login`, and stop. Node 22.13 or later (same as Paddock).
 - Read-only toward GitHub. No posting comments, approving or merging. Doing any of that needs a separate instruction from the user.
-- The scripts decide the cache directory: `GH_TRIAGE_CACHE` if set, otherwise `.cache/gh-triage` under the directory where Claude Code was started (the start directory, even if you `cd` along the way; `$GH_TRIAGE_CACHE` in this document means this location).
-  When you write `mute.txt` yourself, write it to the same place (the path appears in the line `plan.mjs save` prints when it saves, and in `dir` of `pre-review.mjs status`). Do not change it to another place such as home (`~/.cache`)
-  (in a container, what is shared with the host is usually the start directory, not home. Paddock reads the cache directory from the host side).
+- Resolve an absolute cache path at the start of the run. Use `GH_TRIAGE_CACHE` if set, otherwise use the active Paddock configuration’s `connectors.gh-triage.cache` when available. If neither is available, use the script default described in [README.md](README.md#the-cache-directory). In a container, use the path to the same shared directory as seen by the session. Pass the resolved path as `GH_TRIAGE_CACHE` to all scripts and subagents, and use it for `mute.txt`.
 - Write only under `$GH_TRIAGE_CACHE` (snapshot, plan, pre-review cache, mute.txt). The cache directory is the only path to Paddock: send nothing to Paddock and build no other path to it (HTTP, for example).
 - The steps are the same even when Paddock is not running (the cache directory can still be written). If told it cannot be seen, point to starting Paddock (`make serve` on the machine where Paddock lives) and
   to whether `connectors.gh-triage.cache` in Paddock's config points at this cache directory (as a path seen from Paddock's side).

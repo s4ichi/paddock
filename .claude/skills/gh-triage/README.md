@@ -1,18 +1,18 @@
 # gh-triage
 
-A Claude Code skill that collects GitHub review requests, your own PRs and mentions, decides the order to handle them in with a reason and a next action, and puts the result on Paddock.
+A skill for Claude Code and Codex that collects GitHub review requests, your own PRs and mentions, decides the order to handle them in with a reason and a next action, and puts the result on Paddock.
 For PRs you should review, a subagent writes "summary of the change, risk points, review weight" into a cache, and it opens from the Paddock row.
 
 ```
 gh-triage/
-├── SKILL.md                     # steps and output format (read by Claude)
+├── SKILL.md                     # steps and output format
 ├── references/
 │   ├── facts.md                 # how to read the returned facts, and the files in the cache directory
 │   └── pre-review.md            # how to write a pre-review, checklist of risk points, instructions for the subagent
 ├── scripts/                     # Node (no dependencies)
 │   ├── collect.mjs              # collects and saves the snapshot state/last.json (GraphQL, read-only)
 │   ├── facts.mjs                # computes the facts per PR (used by collect.mjs)
-│   ├── plan.mjs                 # checks Claude's plan and saves it to state/plan.json
+│   ├── plan.mjs                 # checks the triage plan and saves it to state/plan.json
 │   ├── digest.mjs               # compresses one PR into pre-review material (weight, candidate risk points, compressed diff)
 │   ├── pre-review.mjs           # pre-review cache (keyed by head SHA)
 │   └── lib.mjs                  # shared parts (calling gh, writing, reading Paddock's receipt)
@@ -24,13 +24,13 @@ gh-triage/
 This skill and Paddock share only the files in the cache directory. Which files go each way is in `<paddock>/docs/gh-triage.md`.
 The scripts do not use Paddock's code, so the skill still works when copied elsewhere (into a plugin, for example).
 
-`cacheDir` in `lib.mjs` decides the cache directory:
+The skill uses the configured Paddock cache when available. For direct script invocations, `cacheDir` in `lib.mjs` uses these defaults:
 
 | Condition | Cache directory |
 |---|---|
 | `GH_TRIAGE_CACHE` is set | that |
 | unset, inside Claude Code (`CLAUDECODE` is set) | `.cache/gh-triage` under the directory where Claude Code was started |
-| unset, outside Claude Code (terminal, cron) | `~/.cache/gh-triage` |
+| unset, outside Claude Code (Codex, terminal, cron) | `~/.cache/gh-triage` |
 
 "The directory where Claude Code was started" is the working directory of the Claude Code process itself (`/proc/$CLAUDE_PID/cwd`). Unlike Bash's working directory, it does not move when you `cd` along the way.
 If `CLAUDE_PID` or `/proc` is missing (macOS, for example), the scripts use the directory they were run from.
@@ -38,7 +38,7 @@ In a container, the host usually shares the start directory, not home. Paddock o
 
 ## Usage
 
-Talk to Claude Code like this.
+Invoke `/gh-triage` in Claude Code or `$gh-triage` in Codex, or ask one of the following.
 
 - "Morning check. Review requests and my PRs: what do I start with today?"
 - "Review requests are wearing me down, sort them out. No bots. Include the weight and the risky spots"
